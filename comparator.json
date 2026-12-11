@@ -1,0 +1,28 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Erdos699.erdos699_i_le_two",
+    "Erdos699.erdos699_j_sq_lt_n",
+    "Erdos699.erdos699_boundary_complete",
+    "Erdos699.erdos699_j_le_two_i",
+    "Erdos699.erdos699_near_central_explicit",
+    "Erdos699.erdos699_farey_explicit",
+    "Erdos699.erdos699_of_j_pow_half_log_le",
+    "Erdos699.erdos699_of_j_pow_le_n_pow_pred",
+    "Erdos699.erdos699_real_subpower",
+    "Erdos699.erdos699_linear_ratio_large_n",
+    "Erdos699.erdos699_polylog_of_psi_err",
+    "Erdos699.erdos699_i3_not_dvd_32",
+    "Erdos699.erdos699_i3_v2_eq_5_not_three_dvd",
+    "Erdos699.erdos699_i3_v2_eq_6_not_three_dvd",
+    "Erdos699.erdos699_i3_ninety_six_dvd_strict_three_buckets"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

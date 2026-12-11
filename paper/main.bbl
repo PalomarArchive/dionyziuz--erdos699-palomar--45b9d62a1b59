@@ -1,0 +1,95 @@
+\providecommand{\bysame}{\leavevmode\hbox to3em{\hrulefill}\thinspace}
+\providecommand{\MR}{\relax\ifhmode\unskip\space\fi MR }
+% \MRhref is called by the amsart/book/proc definition of \MR.
+\providecommand{\MRhref}[2]{%
+  \href{http://www.ams.org/mathscinet-getitem?mr=#1}{#2}
+}
+\providecommand{\href}[2]{#2}
+\begin{thebibliography}{10}
+
+\bibitem{BakerHarmanPintz2001}
+R.~C. Baker, G.~Harman, and J.~Pintz, \emph{The difference between consecutive
+  primes, {II}}, Proceedings of the London Mathematical Society \textbf{83}
+  (2001), no.~3, 532--562.
+
+\bibitem{BloomErdos699}
+Thomas~F. Bloom, \emph{{Erd{\H{o}}s} {P}roblem \#699},
+  \url{https://www.erdosproblems.com/699}, 2026, Erd{\H{o}}s Problems database
+  (accessed December 2026; records the $j \le \frac{3}{2} i$ and $n = 2j$ cases
+  proved by Price using GPT~5.6).
+
+\bibitem{deLaValleePoussin1899}
+Charles-Jean de~la Vall{\'e}e~Poussin, \emph{Sur la fonction $\zeta(s)$ de
+  {R}iemann et le nombre des nombres premiers inf{\'e}rieurs {\`a} une limite
+  donn{\'e}e}, M{\'e}moires couronn{\'e}s et autres m{\'e}moires publi{\'e}s
+  par l'Acad{\'e}mie royale des sciences, des lettres et des beaux-arts de
+  Belgique \textbf{59} (1899), no.~1, 1--74.
+
+\bibitem{EEES1978}
+E.~F. Ecklund, Jr., R.~B. Eggleton, P.~Erd{\H{o}}s, and J.~L. Selfridge,
+  \emph{On the prime factorization of binomial coefficients}, Journal of the
+  Australian Mathematical Society \textbf{26} (1978), no.~3, 257--269.
+
+\bibitem{Erdos1934}
+Paul Erd{\H{o}}s, \emph{A theorem of {S}ylvester and {S}chur}, Journal of the
+  London Mathematical Society \textbf{s1-9} (1934), no.~4, 282--288.
+
+\bibitem{ErdosSzekeres1978}
+Paul Erd{\H{o}}s and George Szekeres, \emph{Some number theoretic problems on
+  binomial coefficients}, Australian Mathematical Society Gazette \textbf{5}
+  (1978), 97--99.
+
+\bibitem{Guy2004}
+Richard~K. Guy, \emph{Unsolved problems in number theory}, 3rd ed., Problem
+  Books in Mathematics, Springer, New York, 2004.
+
+\bibitem{Hanson1972}
+Denis Hanson, \emph{On the product of the primes}, Canadian Mathematical
+  Bulletin \textbf{15} (1972), no.~1, 33--37.
+
+\bibitem{Huxley1972}
+M.~N. Huxley, \emph{On the difference between consecutive primes}, Inventiones
+  Mathematicae \textbf{15} (1972), no.~2, 164--170.
+
+\bibitem{KontorovichTaoPNT}
+Alex Kontorovich, Terence Tao, and {the PrimeNumberTheoremAnd contributors},
+  \emph{{PrimeNumberTheoremAnd}: Formalization of the {P}rime {N}umber
+  {T}heorem in {L}ean 4},
+  \url{https://github.com/AlexKontorovich/PrimeNumberTheoremAnd}, 2026, Commit
+  \texttt{471f10c8}, Apache-2.0 License.
+
+\bibitem{Kummer1852}
+Ernst~Eduard Kummer, \emph{{\"U}ber die {E}rg{\"a}nzungss{\"a}tze zu den
+  allgemeinen {R}eciprocit{\"a}tsgesetzen}, Journal f{\"u}r die reine und
+  angewandte Mathematik \textbf{44} (1852), 93--146.
+
+\bibitem{LaishramShorey2006}
+Shanta Laishram and T.~N. Shorey, \emph{The greatest prime divisor of a product
+  of terms in an arithmetic progression}, Indagationes Mathematicae \textbf{17}
+  (2006), no.~3, 425--436.
+
+\bibitem{Schlickewei1977}
+Hans~Peter Schlickewei, \emph{The $\mathfrak{p}$-adic
+  {T}hue--{S}iegel--{R}oth--{S}chmidt theorem}, Archiv der Mathematik
+  \textbf{29} (1977), no.~3, 267--270.
+
+\bibitem{Schmidt1972}
+Wolfgang~M. Schmidt, \emph{Norm form equations}, Annals of Mathematics
+  \textbf{96} (1972), no.~3, 526--551.
+
+\bibitem{Schur1929}
+Issai Schur, \emph{Einige {S}{\"a}tze {\"u}ber {P}rimzahlen mit {A}nwendungen
+  auf {I}rreduzibilit{\"a}tsfragen}, Sitzungsberichte der Preu{\ss}ischen
+  Akademie der Wissenschaften, Physikalisch-Mathematische Klasse (1929),
+  125--136.
+
+\bibitem{ShoreyTijdeman1990}
+T.~N. Shorey and R.~Tijdeman, \emph{On the greatest prime factor of an
+  arithmetical progression. {II}}, Acta Arithmetica \textbf{53} (1990), no.~5,
+  499--504.
+
+\bibitem{Sylvester1892}
+James~Joseph Sylvester, \emph{On arithmetical series}, Messenger of Mathematics
+  \textbf{21} (1892), 1--19, 87--120.
+
+\end{thebibliography}

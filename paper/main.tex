@@ -1,0 +1,659 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\hypersetup{
+  pdftitle={Sub-Power, Farey, Boundary, Linear-Ratio, and i = 3 Structural Regimes for Erdos Problem 699},
+  pdfauthor={Edwin Jongsma}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+
+\title[Partial Regimes for Erd\H{o}s Problem \#699]{Sub-Power, Farey, Boundary, Linear-Ratio, and \texorpdfstring{$i = 3$}{i = 3} Structural Regimes for Erd\H{o}s Problem~\#699}
+
+\author{Edwin Jongsma}
+\address{Independent Researcher}
+\email{edwin@dionyziuz.com}
+\urladdr{https://github.com/dionyziuz/erdos699-palomar}
+
+\date{December 2026}
+
+\subjclass[2020]{11B65, 11A05, 11N05, 68V20}
+\keywords{Binomial coefficients, greatest common divisor, Erd\H{o}s Problem \#699, Sylvester--Schur theorem, Kummer's theorem, Farey approximations, Prime Number Theorem, Lean 4 formal verification}
+
+\begin{document}
+
+\begin{abstract}
+Erd\H{o}s Problem \#699 (Erd\H{o}s and Szekeres 1978; Guy, Unsolved Problems in Number Theory, B31) asks whether for every integer triple with i at least 1, i less than j, and j at most n/2 there exists a prime p at least i dividing gcd((n choose i), (n choose j)). While the full conjecture remains open, we establish and formally verify in Lean 4 and Mathlib fifteen partial theorems across five regimes, stated purely in standard Mathlib primitives with zero custom definitions in the public signatures and standard axioms only. First, we close all i at most 2, all large-n triples with j squared less than n, the complete central boundary n in {2j, 2j+1} for all i less than j (via an odd-arithmetic-progression analogue of Erdos's Sylvester--Schur method), and the widened band j at most 2i for i at least 2 to the 61 (via a Hanson-type primorial bound). Second, we prove explicit near-central and Farey-neighborhood closures around every reduced rational m/k in (0, 1/2] whenever j/n approximates m/k sufficiently closely. Third, via Kummer's theorem and elementary prime-counting bounds, we prove the full sub-power hierarchy: for every positive real epsilon there is a threshold I0 such that all i at least I0 with j at most n to the (1 - epsilon) satisfy the conjecture. Fourth, combining a short-interval prime bridge with the Weak Prime Number Theorem (adapted with attribution from PrimeNumberTheoremAnd), we close every linear ratio n at most c*i for all sufficiently large n, and give a modular bridge from classical Chebyshev psi-error bounds down to i at least n divided by a power of log n. Fifth, for i = 3 we eliminate every n not divisible by 32, push all n not divisible by 3 up to 128 dividing n, and reduce any 96 dividing n counterexample to a strict three-bucket odd factorization of n - 2 satisfying an exact quadratic Diophantine identity.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+In 1978, Erd\H{o}s and Szekeres~\cite{ErdosSzekeres1978} posed several sharp problems concerning the prime factorizations of binomial coefficients, building on the classical Sylvester--Schur theorem~\cite{Sylvester1892,Schur1929,Erdos1934} (which guarantees that for every $1 \le i \le n/2$, $\binom{n}{i}$ is divisible by some prime $p > i$). The central conjecture---cataloged as Problem~B31 in Guy~\cite{Guy2004} and as \textbf{Erd\H{o}s Problem~\#699} in Bloom's database~\cite{BloomErdos699}---asks whether two binomial coefficients in the same row of Pascal's triangle must always share a prime factor at least as large as the smaller index.
+
+\begin{conjecture}[Erd\H{o}s--Szekeres~\cite{ErdosSzekeres1978}; Erd\H{o}s Problem~\#699]\label{conj:699}
+For all integers $n, i, j$ with $1 \le i < j \le n/2$, there exists a prime $p \ge i$ such that
+\[
+  p \;\Big|\; \gcd\!\left(\binom{n}{i},\, \binom{n}{j}\right).
+\]
+\end{conjecture}
+
+For fixed $1 \le i < j$, the results of Ecklund, Eggleton, Erd\H{o}s, and Selfridge~\cite{EEES1978} on the rough part of $\binom{n}{i}$ (the product of its prime-power factors $p^e$ with $p \ge i$) imply that there are at most finitely many counterexamples $n$. In fact, checking the twelve finite exceptions in~\cite{EEES1978} shows that none satisfy $(i + 1)^2 < n$, so~\cite{EEES1978} combined with Lemma~\ref{lem:rough-smooth}(a) already implies the quadratic regime $j^2 < n$ of Theorem~\ref{thm:elem-boundary}(b) without exception; we include Theorem~\ref{thm:elem-boundary}(b) for its self-contained eight-line elementary proof formalized in Lean~4. Bloom's database~\cite{BloomErdos699} also records a short proof (by Price, prompted with GPT~5.6) resolving Conjecture~\ref{conj:699} whenever $j \le \frac{3}{2} i$ or $n = 2j$.
+
+This paper does \emph{not} resolve Conjecture~\ref{conj:699} in full. Rather, relative to~\cite{ErdosSzekeres1978,EEES1978,Guy2004,BloomErdos699}, we establish and formally verify in Lean~4 fifteen partial theorems spanning five complementary regimes: elementary/boundary closures, explicit Farey neighborhoods, the full sub-power regime $j \le n^{1-\varepsilon}$, analytic prime-number-theorem linear and polylogarithmic ratio regimes, and a deep structural reduction for the first open row index $i = 3$.
+
+\subsection{Statement of Main Theorems}\label{subsec:statements}
+
+All fifteen declarations are formalized under \texttt{namespace Erdos699} in the ancillary file \texttt{anc/Erdos699Core.lean} using only standard Mathlib primitives (zero custom definitions in the public theorem signatures) and organize into five main theorems. Throughout, we write $\N = \{0, 1, 2, \dots\}$, $v_p(m)$ for the $p$-adic valuation of a positive integer $m$, $p^e \parallel m$ for exact prime-power divisibility ($v_p(m) = e$), and $\log$ for the natural logarithm.
+
+\begin{theorem}[Elementary, Large-$n$, Complete Central Boundary, and $j \le 2i$ Closures]\label{thm:elem-boundary}
+Let $n, i, j \in \N$ satisfy $1 \le i < j$. Then there exists a prime $p \ge i$ dividing $\gcd\bigl(\binom{n}{i}, \binom{n}{j}\bigr)$ in each of the following regimes:
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Small index $i \le 2$:} $1 \le i \le 2$ and $j < n$.
+  \item \emph{Global large-$n$ regime:} $j \le n/2$ and $j^2 < n$ (with no lower threshold on $i$).
+  \item \emph{Complete central boundary:} $2j \le n \le 2j + 1$ (covering both $n = 2j$ and $n = 2j + 1$ for all $1 \le i < j$).
+  \item \emph{Widened linear band $j \le 2i$:} $i \ge 2^{61}$, $j \le 2i$, and $j \le n/2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Explicit Near-Central and Farey Neighborhood Closures]\label{thm:farey}
+Let $n, i, j \in \N$ satisfy $i \ge 24$, $i < j$, and $2j + 2 \le n$. Then there exists a prime $p \ge i$ dividing $\gcd\bigl(\binom{n}{i}, \binom{n}{j}\bigr)$ whenever either of the following holds:
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Near-central band:}
+  \[
+    (n - 2j + i)^{36} < n - i + 1.
+  \]
+  \item \emph{General Farey neighborhood:} There exist integers $k \ge 2$ and $1 \le m < k$ with $\gcd(m, k) = 1$ (note that $2j + 2 \le n$ restricts non-vacuous centers to $m/k \le 1/2$) such that
+  \[
+    \bigl(|m n - k j| + k i\bigr)^{18(k+1)} < n - i + 1.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Full Sub-Power Hierarchy $j \le n^{1-\varepsilon}$]\label{thm:subpower}
+Write $\log_2 i := \lfloor \log i / \log 2 \rfloor$ for the integer base-$2$ logarithm.
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Explicit logarithmic-exponent law:} For all $n, i, j \in \N$ with $i \ge 256$ and $i < j < n$ (strictly improving on $j^2 < n$ once $i \ge 2^{14}$), if
+  \[
+    j^{\lfloor \log_2 i / 2 \rfloor} \le n^{\lfloor \log_2 i / 2 \rfloor - 3},
+  \]
+  then there exists a prime $p \ge i$ dividing $\gcd\bigl(\binom{n}{i}, \binom{n}{j}\bigr)$.
+  \item \emph{Uniform rational-exponent law:} For every integer $b \ge 2$ and all $n, i, j \in \N$ with $i \ge 2^{6b}$, $i < j < n$, and $j^b \le n^{b-1}$, there exists a prime $p \ge i$ dividing $\gcd\bigl(\binom{n}{i}, \binom{n}{j}\bigr)$.
+  \item \emph{Real sub-power theorem:} For every real $\varepsilon > 0$, there exists $I_0 \in \N$ such that for all $n, i, j \in \N$ with $I_0 \le i < j < n$ and $j \le n^{1-\varepsilon}$, there exists a prime $p \ge i$ dividing $\gcd\bigl(\binom{n}{i}, \binom{n}{j}\bigr)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Analytic Prime Number Theorem Regimes: Linear and Polylogarithmic Ratios]\label{thm:pnt}
+Let $\Lambda$ denote the von~Mangoldt function and $\psi(m) := \sum_{k=1}^{m} \Lambda(k)$.
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Linear-ratio interior closure:} For every integer $c \ge 1$, there exists $N_1 \in \N$ such that for all $n, i, j \in \N$ with $n \ge N_1$, $1 \le i < j \le n/2$, and $n \le c i$, there exists a prime $q \ge i$ dividing $\gcd\bigl(\binom{n}{i}, \binom{n}{j}\bigr)$.
+  \item \emph{Modular polylogarithmic-ratio bridge:} Let $B \in \N$ and $C \in \R$. Suppose that $|\psi(m) - m| \le C m / (\log m)^{B+2}$ holds for all sufficiently large $m \in \N$. Then there exists $N_1 \in \N$ such that for all $n, i, j \in \N$ with $n \ge N_1$, $i < j \le n/2$, and $i \ge n / (\log n)^B$, there exists a prime $q \ge i$ dividing $\gcd\bigl(\binom{n}{i}, \binom{n}{j}\bigr)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Attribution of WeakPNT and Classical Short-Interval Prime Status]
+The proof of Theorem~\ref{thm:pnt}(a) combines our elementary short-interval bridge (Lemma~\ref{lem:psi-bridge}) with the Weak Prime Number Theorem $|\psi(m) - m| = o(m)$, formalized in \texttt{anc/Erdos699Core.lean} via the Wiener-Tauberian module adapted with attribution from Kontorovich, Tao, et~al.~\cite{KontorovichTaoPNT} (commit \texttt{471f10c8}, Apache-2.0 License; full license text bundled in \texttt{anc/LICENSE-APACHE-2.0}). All fourteen remaining theorems and Lemma~\ref{lem:psi-bridge} are self-contained proofs without external formal library dependencies beyond Mathlib (i.e., independent of PrimeNumberTheoremAnd).
+
+In classical analytic number theory, the prime-counting hypothesis of Theorem~\ref{thm:pnt}(b) is a classical theorem for every $B \in \N$ by de la Vall\'ee~Poussin's zero-free region~\cite{deLaValleePoussin1899}; it is retained as an explicit hypothesis in Lean~4 solely to keep the formalization modular relative to the Weak Prime Number Theorem currently available in~\cite{KontorovichTaoPNT}. Moreover, combining Lemma~\ref{lem:psi-bridge} with classical short-interval prime theorems---such as Huxley~\cite{Huxley1972} ($i \ge n^{7/12+\varepsilon}$) and Baker, Harman, and Pintz~\cite{BakerHarmanPintz2001} ($i \ge n^{0.525}$)---immediately resolves Conjecture~\ref{conj:699} in classical mathematics for all sufficiently large $n$ whenever $i \ge n^{0.525}$.
+\end{remark}
+
+\begin{theorem}[Structural Eliminations and Exact $(A, B, C)$ Reduction for $i = 3$]\label{thm:i3}
+Let $n, j \in \N$ satisfy $j > 3$ and $2j + 2 \le n$.
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Non-divisibility by $32$:} If $32 \nmid n$, then there exists a prime $p \ge 3$ dividing $\gcd\bigl(\binom{n}{3}, \binom{n}{j}\bigr)$.
+  \item \emph{Exact $2$-adic valuation $v_2(n) = 5$ with $3 \nmid n$:} If $32 \mid n$, $64 \nmid n$, and $3 \nmid n$, then there exists a prime $p \ge 3$ dividing $\gcd\bigl(\binom{n}{3}, \binom{n}{j}\bigr)$.
+  \item \emph{Exact $2$-adic valuation $v_2(n) = 6$ with $3 \nmid n$:} If $64 \mid n$, $128 \nmid n$, and $3 \nmid n$, then there exists a prime $p \ge 3$ dividing $\gcd\bigl(\binom{n}{3}, \binom{n}{j}\bigr)$.
+  \item \emph{Strict three-bucket $(A, B, C)$ reduction on $96 \mid n$:} Suppose $32 \mid n$, $3 \mid n$, and there is NO prime $p \ge 3$ dividing $\gcd\bigl(\binom{n}{3}, \binom{n}{j}\bigr)$. Then there exist odd integers $x, y, z \ge 5$ and integers $A, B, C \in \N$ such that $2 x y z = n - 2$, $x \mid j$, $y \mid (j - 1)$, $z \mid (j - 2)$,
+  \begin{align}
+    A x^2 (n - 1) &= j (n - 2 + j), \label{eq:A-id}\\
+    B y^2 (n - 1) &= (j - 1)(n - 1 - j), \label{eq:B-id}\\
+    C z^2 (n - 1) &= (2n - 2 - j)(n - j), \label{eq:C-id}
+  \end{align}
+  and the exact quadratic Diophantine identity holds:
+  \begin{equation}\label{eq:ABC-quad}
+    (A x^2)(C z^2) + 1 = (A x^2)(B y^2) + (B y^2)(C z^2) + 3 (B y^2)^2 + 2(n - 1).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\section{Rough/Smooth Decomposition, Odd-AP Method, and Boundary Closures (Proof of Theorem~\ref{thm:elem-boundary})}\label{sec:elem}
+
+For any positive integer $m$ and threshold $i \ge 1$, factor $m = S_i(m) R_i(m)$ into its $i$-smooth part $S_i(m) := \prod_{p < i} p^{v_p(m)}$ and its $i$-rough part $R_i(m) := \prod_{p \ge i} p^{v_p(m)}$.
+
+\begin{lemma}[Fundamental Binomial-GCD Rough-Part Inequality]\label{lem:rough-smooth}
+Let $1 \le i < j < n$. Suppose there is no prime $p \ge i$ dividing $\gcd\bigl(\binom{n}{i}, \binom{n}{j}\bigr)$. Then:
+\begin{enumerate}[label=(\alph*)]
+  \item $R_i\bigl(\binom{n}{i}\bigr) \mid \binom{j}{i}$.
+  \item $S_i\bigl(\binom{n}{i}\bigr) \le n^{\pi(i - 1)}$, where $\pi(x)$ counts the primes $\le x$.
+  \item Consequently,
+  \begin{equation}\label{eq:rough-smooth}
+    \binom{n}{i} \le n^{\pi(i - 1)} \binom{j}{i}.
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) From the factorial identity $\binom{n}{i} \binom{n - i}{j - i} = \binom{n}{j} \binom{j}{i}$, we have $R_i(\binom{n}{i}) \mid \binom{n}{j} \binom{j}{i}$. Since no prime $p \ge i$ divides both $\binom{n}{i}$ and $\binom{n}{j}$, $R_i(\binom{n}{i})$ is coprime to $\binom{n}{j}$, hence divides $\binom{j}{i}$.
+
+(b) By Kummer's theorem~\cite{Kummer1852}, for every prime $p$ and every $0 \le i \le n$, $v_p(\binom{n}{i})$ equals the number of carries in base $p$ when adding $i$ and $n - i$, which is at most $\lfloor \log_p n \rfloor$; therefore $p^{v_p(\binom{n}{i})} \le n$. Multiplying over the $\pi(i - 1)$ primes $p < i$ yields $S_i(\binom{n}{i}) \le n^{\pi(i - 1)}$.
+
+(c) Multiply $R_i(\binom{n}{i}) \le \binom{j}{i}$ (since $\binom{j}{i} > 0$) by part~(b).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:elem-boundary}]
+(a) Assume $1 \le i \le 2$ and $i < j < n$. If $i = 1$, then $\pi(0) = 0$ and Lemma~\ref{lem:rough-smooth} gives $\binom{n}{1} \le \binom{j}{1}$, contradicting $j < n$. If $i = 2$, then $\pi(1) = 0$, so no prime $p \ge 2$ can divide $\gcd(\binom{n}{2}, \binom{n}{j})$, meaning $\gcd(\binom{n}{2}, \binom{n}{j}) = 1$; then $\binom{n}{2} \mid \binom{j}{2}$, contradicting $2 < j < n$.
+
+(b) Suppose $1 \le i < j \le n/2$ and $j^2 < n$, and assume for contradiction that no prime $p \ge i$ divides $\gcd(\binom{n}{i}, \binom{n}{j})$. For $i \le 2$ this is impossible by part~(a), so $i \ge 3$. Counting $2$ together with the odd integers in $[3, i - 1]$ gives $\pi(i - 1) \le 1 + \lfloor (i - 2)/2 \rfloor = \lfloor i/2 \rfloor$, hence $2\pi(i - 1) \le i$ for all $i \ge 2$. Moreover, for $1 \le i < j < n$,
+\[
+  \frac{\binom{n}{i}}{\binom{j}{i}} = \prod_{t=0}^{i-1} \frac{n - t}{j - t} \ge \left(\frac{n}{j}\right)^i,
+\]
+because $(n - t)/(j - t) \ge n/j$ for all $0 \le t < j < n$. Combining this with~\eqref{eq:rough-smooth} yields
+\[
+  n^i \le j^i \cdot n^{\pi(i - 1)} \implies n^{2i} \le j^{2i} n^{2\pi(i-1)} \le j^{2i} n^i \implies n^i \le j^{2i},
+\]
+contradicting $j^2 < n$.
+
+\medskip\noindent\textbf{Part (c).} Let $1 \le i < j$ and $2j \le n \le 2j + 1$, and write $n = 2j + \delta$ with $\delta \in \{0, 1\}$. By part~(a) we may assume $i \ge 3$. Suppose for contradiction that no prime $p \ge i$ divides $\gcd\bigl(\binom{n}{i}, \binom{n}{j}\bigr)$.
+
+We first establish an odd-window smoothness lemma: \emph{no prime $p > i$ can divide any odd integer $x \in (n - i, n]$}. Indeed, if $p > i$ divides an odd $x \in (n - i, n]$, then $p \nmid i!$ and $x \mid i!\binom{n}{i}$ force $p \mid \binom{n}{i}$; simultaneously, $p > i$ makes $x$ the unique multiple of $p$ in $(n - i, n]$, so $\lfloor n/p \rfloor = x/p$ is odd and $n \bmod p = n - x \le i - 1 \le p - 2$. When $\delta = 1$, the bound $n \bmod p \le p - 2$ excludes $j \equiv p - 1 \pmod{p}$ (which would force $n = 2j + 1 \equiv p - 1 \pmod{p}$), so $\lfloor (j + \delta)/p \rfloor = \lfloor j/p \rfloor$ for both $\delta \in \{0, 1\}$. Because $p \nmid \binom{n}{j} = \binom{2j+\delta}{j}$, Kummer's theorem forces zero base-$p$ carries when adding $j$ and $j + \delta$, whence $\lfloor n/p \rfloor = \lfloor j/p \rfloor + \lfloor (j + \delta)/p \rfloor = 2\lfloor j/p \rfloor$ is even, a contradiction.
+
+Now let $P(x) := \prod_{p \le x} p$ denote the primorial, set $m := \lfloor i/2 \rfloor \ge 1$, and consider the $m$ largest odd integers in $(n - i, n]$, forming the odd arithmetic progression $a + 2t$ ($0 \le t < m$, where $a := n - 2m + 1$ if $2 \mid n$ and $a := n - 2m + 2$ if $2 \nmid n$). By the odd-window lemma above, every prime dividing $\prod_{t=0}^{m-1} (a + 2t)$ is an odd prime $p \le i$. For each odd prime $p \le i$, choosing an index $r \in \{0, \dots, m - 1\}$ maximizing $v_p(a + 2t)$ gives $\sum_{t \neq r} v_p(a + 2t) \le v_p(m!)$ (since the step $2$ is coprime to $p$), while $p^{v_p(a + 2r)} \le n$ (and $v_p(a + 2r) \le 1$ whenever $p > \sqrt{n}$). Multiplying over odd primes $p \le i$ yields
+\[
+  2^{v_2(m!)} \prod_{t=0}^{m-1} (a + 2t)
+  \;\le\; n^{\pi_{\mathrm{odd}}(\min(i, \lfloor \sqrt{n} \rfloor))}
+  \biggl(\prod_{\substack{\sqrt{n} < p \le i \\ p \text{ prime}}} p\biggr)\, m!,
+\]
+where $\pi_{\mathrm{odd}}(x)$ counts the odd primes $\le x$. Because $n \ge 4m + 2$ and $a + 2m \ge n + 1$, every $0 \le t < m$ satisfies the termwise scaling bound $4m(a + 2t) \ge (2m + 2t + 1)n$, whence
+\[
+  \prod_{t=0}^{m-1} (a + 2t) \;\ge\; \left(\frac{n}{4m}\right)^m \prod_{t=0}^{m-1} (2m + 2t + 1) \;=\; \left(\frac{n}{8m}\right)^m \binom{4m}{2m}\, m!.
+\]
+Combining this lower bound with the odd-AP upper bound above yields an elementary, Lean-formalizable odd-AP analogue of Erd\H{o}s's Sylvester--Schur method~\cite{Erdos1934} (cf.~\cite{ShoreyTijdeman1990,LaishramShorey2006} for deeper analytic results on prime divisors of arithmetic progressions); as proved in full in Appendix~\ref{app:elem-primes} (Lemmas~\ref{lem:app-primorial-12}--\ref{lem:app-central-20000}), splitting according to whether $n \ge m^2$ or $n < m^2$ yields a contradiction for all $i \ge 20{,}000$.
+
+In \texttt{anc/Erdos699Core.lean}, the finite range $3 \le i \le 19{,}999$ is closed without trusted compiler evaluation by direct odd-window prime-power exclusion ($3 \le i \le 5$), odd-AP divisor covering sieves ($6 \le i \le 30$), a verified prime-count ladder ($31 \le i \le 255$), and ten kernel-verified (\texttt{rfl}) block-checker chunks ($256 \le i \le 19{,}999$).
+
+\medskip\noindent\textbf{Part (d).} Let $i \ge 2^{61}$, $i < j \le 2i$, and $j \le n/2$, and assume for contradiction that no prime $p \ge i$ divides $\gcd\bigl(\binom{n}{i}, \binom{n}{j}\bigr)$. Split on whether $j^{10} < n^9$:
+\begin{itemize}
+  \item If $j^{10} < n^9$, then since $i \ge 2^{61}$ gives $\lfloor \log_2 i / 2 \rfloor \ge 30$, Lemma~\ref{lem:app-half-log-pi} yields $\pi(i - 1) \le i / 10$, and the ratio inequality $n^i \le j^i n^{\pi(i - 1)}$ from~\eqref{eq:rough-smooth} gives $n^{9i} \le j^{10i}$, contradicting $j^{10} < n^9$.
+  \item If $n^9 \le j^{10}$, then $n^{18} \le j^{20} \le j^{27}$, so $n^2 \le j^3$, placing $(n, i, j)$ in the sub-quadratic band $n \le 2^{3/2} i^{3/2}$. By Lemma~\ref{lem:rough-smooth}(a), $R_i\bigl(\binom{n}{i}\bigr) \mid \binom{j}{i} \mid j!$, so no prime $p > j$ divides $\binom{n}{i}$. Thus $R_{j+1}\bigl(\binom{n}{i}\bigr) = 1$, and because every prime $p \in (\sqrt{n}, j]$ satisfies $v_p\bigl(\binom{n}{i}\bigr) \le 1$, Kummer's theorem gives
+  \[
+    \binom{2j}{i} \;\le\; \binom{n}{i} \;=\; S_{j+1}\!\left(\binom{n}{i}\right)
+    \;\le\; n^{\pi(\lfloor \sqrt{n} \rfloor)}\, P(j).
+  \]
+  Invoking a Hanson-type primorial bound~\cite{Hanson1972} (Hanson proves $P(j) \le \operatorname{lcm}(1, \dots, j) < 3^j$; in Lean we formalize the $3$-term truncated Sylvester bound $20^j P(j) \le 2^{2168} \cdot 61^j$, of base $61/20 = 3.05 < \sqrt{256/27}$), we obtain
+  \[
+    20^j \binom{2j}{i} \;\le\; \Bigl(2^{2168}\, n^{\pi(\lfloor \sqrt{n} \rfloor)}\Bigr)\, 61^j.
+  \]
+  On $i \le j \le 2i$, the consecutive ratio of $20^j \binom{2j}{i} / 61^j$ is $\frac{20}{61}\frac{(2j+2)(2j+1)}{(2j+2-i)(2j+1-i)}$, which is strictly decreasing in $j$; hence $20^j \binom{2j}{i} / 61^j$ achieves its minimum on $[i, 2i]$ at an endpoint $j = i$ or $j = 2i$.
+
+  Set $r := \log_2 i \ge 61$ (the integer base-$2$ logarithm), $m := \lfloor (3r + 7)/2 \rfloor$, $q := \lfloor (3r + 7)/4 \rfloor$, and $E := r + 2172 + m 2^q$. From $n < 2^m$ we have $\lfloor \sqrt{n} \rfloor < 2^{q+1}$, and hence $\pi(\lfloor \sqrt{n} \rfloor) \le 2^q$ via the elementary bound $\pi(X) \le X/2$ (valid for all $X \ge 8$); thus $(4i + 1) \cdot 2^{2168}\, n^{\pi(\lfloor \sqrt{n} \rfloor)} \le 2^E$, while $r \ge 61$ implies $37 E \le i$ (so $(2^E)^{37} \le 2^i$). At $j = i$, $(2i+1)\binom{2i}{i} \ge 4^i$ yields $80^i \le 61^i \cdot 2^E$, contradicting $80^{37} > 2 \cdot 61^{37}$. At $j = 2i$, $(4i+1) 27^i \binom{4i}{i} \ge 256^i$ yields $102400^i \le 100467^i \cdot 2^E$, contradicting $102400^{37} > 2 \cdot 100467^{37}$. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Explicit Farey Neighborhoods and the Full Sub-Power Hierarchy (Proofs of Theorems~\ref{thm:farey} and~\ref{thm:subpower})}\label{sec:farey-subpower}
+
+\begin{proof}[Proof of Theorem~\ref{thm:farey}]
+We prove part~(b) first, as part~(a) is the special case $m = 1, k = 2$ (with sharpened exponent $36$ instead of $54$).
+
+Fix $i \ge 24$, $i < j$, $2j + 2 \le n$, and integers $k \ge 2$, $1 \le m < k$ with $\gcd(m, k) = 1$. Set
+\[
+  \Delta := m n - k j \in \Z, \qquad B := |\Delta| + k i,
+\]
+and assume $B^{18(k+1)} < n - i + 1$. Suppose for contradiction that no prime $p \ge i$ divides $\gcd\bigl(\binom{n}{i}, \binom{n}{j}\bigr)$.
+
+Define the non-vanishing shift set $A := \{r \in [0, i) : k \nmid (m r - \Delta)\}$ and the nonzero discrepancy box
+\[
+  B_0 := \bigl\{z \in [\Delta - m(i - 1),\, \Delta + (k - m)(i - 1)] : k \nmid z\bigr\}
+\]
+(which automatically excludes $0$). Because $\gcd(m, k) = 1$, as $r$ ranges over $[0, i)$ the residue $m r - \Delta \bmod k$ visits $0$ at most $\lceil i / k \rceil = \lfloor (i + k - 1) / k \rfloor$ times; hence $|A| \ge i - \lceil i / k \rceil$.
+
+Now let $r \in A$, and let $p > i$ be any prime with $p^e \parallel (n - r)$ ($e \ge 1$). Since $p > i$ divides $\binom{n}{i}$ and does not divide $\binom{n}{j}$, Kummer's theorem forces $j \bmod p^e \le n \bmod p^e = r$, so $p^e \mid (j - t)$ for $t := j \bmod p^e \in [0, r]$. Consequently $p^e$ divides
+\[
+  z := m(n - r) - k(j - t) = \Delta + k t - m r.
+\]
+Crucially, $r \in A$ ensures $z \equiv \Delta - m r \not\equiv 0 \pmod{k}$, and $0 \le t \le r \le i - 1$ ensures $z \in B_0$. Moreover, any prime $p > i$ can divide at most one of the $i$ consecutive integers $\{n - i + 1, \dots, n\}$, so the $(i+1)$-rough parts $R_{i+1}(n - r) := \prod_{p > i} p^{v_p(n - r)}$ for $r \in A$ are pairwise coprime. Their product therefore divides $\prod_{z \in B_0} |z|$:
+\[
+  \prod_{r \in A} R_{i+1}(n - r) \;\le\; \prod_{z \in B_0} |z| \;\le\; B^{|B_0|} \;\le\; B^{k i},
+\]
+since $|B_0| \le k(i - 1) + 1 \le k i$ and every $z \in B_0$ satisfies $|z| \le |\Delta| + (k - 1)(i - 1) < |\Delta| + k i = B$.
+
+On the other hand, for each prime $p \le i$, pick one index $r_p \in A$ maximizing $v_p(n - r)$, and form the deduplicated subset $T := \{r_p : p \le i\} \subseteq A$ (so $|T| \le \pi(i)$). For every prime $p \le i$, removing $r_p$ leaves $\sum_{r \in A \setminus \{r_p\}} v_p(n - r) \le v_p\bigl((i - 1)!\bigr)$; hence the $(i+1)$-smooth part $S_{i+1}\bigl(\prod_{r \in A} (n - r)\bigr)$ divides $(i - 1)! \cdot \prod_{r \in T} (n - r)$. Dividing $\prod_{r \in A}(n - r) = S_{i+1}\bigl(\prod_{r \in A}(n - r)\bigr) \prod_{r \in A} R_{i+1}(n - r)$ by $\prod_{r \in T}(n - r)$ gives
+\[
+  (n - i + 1)^{|A| - \pi(i)} \;\le\; (n - i + 1)^{|A| - |T|} \;\le\; \prod_{r \in A \setminus T} (n - r) \;\le\; (i - 1)! \cdot \prod_{r \in A} R_{i+1}(n - r) \;\le\; (i - 1)! \cdot B^{k i}.
+\]
+Because $k \ge 2$ gives $\lceil i / k \rceil \le \lfloor (i + 1) / 2 \rfloor$, and Lemma~\ref{lem:app-mod6-sieve} gives $\lfloor i / 2 \rfloor - \pi(i) \ge \lfloor i / 12 \rfloor \ge 2$ for all $i \ge 24$, the exponent satisfies $|A| - \pi(i) \ge \lfloor i / 12 \rfloor$. Using $(i - 1)! \le B^i$ (as $i \le k i \le B$) and $(k + 1) i \le 18 (k + 1) \lfloor i / 12 \rfloor$ (valid for all $i \ge 24$), we obtain
+\[
+  (i - 1)! \cdot B^{k i} \le B^{(k + 1) i} \le \bigl(B^{18(k + 1)}\bigr)^{\lfloor i / 12 \rfloor} < (n - i + 1)^{\lfloor i / 12 \rfloor} \le (n - i + 1)^{|A| - \pi(i)},
+\]
+a contradiction. Part~(a) follows by the exact same argument for $m = 1, k = 2$ with $B := \Delta + i = n - 2j + i$: since $B_0 = \{z \in [\Delta - (i - 1),\, \Delta + (i - 1)] : 2 \nmid z\}$ consists exclusively of odd integers in an interval of length $2i - 1$, we have $|B_0| \le i$ and $|z| \le \Delta + i - 1 < B$, yielding $(i - 1)! \cdot B^i \le B^{2i} \le (B^{36})^{\lfloor i / 12 \rfloor} < (n - i + 1)^{\lfloor i / 2 \rfloor - \pi(i)}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:subpower}]
+We first establish a general prime-counting reduction: for $a, B \in \N$ and $b \ge 1$, if $2 \le i < j < n$, $\pi(i - 1) \le B$, $a i \le b (i - B)$, and $j^b \le n^a$, then there exists a prime $p \ge i$ dividing $\gcd(\binom{n}{i}, \binom{n}{j})$. Indeed, if not, then because $i \ge 2$ and $j < n$, the factor $(n - t)/(j - t)$ strictly exceeds $n/j$ for every $1 \le t < i$, giving the strict inequality $\binom{n}{i} / \binom{j}{i} > (n/j)^i$. Combined with Lemma~\ref{lem:rough-smooth}(c), this yields
+\[
+  n^i < j^i n^{\pi(i - 1)} \le j^i n^B \implies n^{i - B} < j^i.
+\]
+Raising both sides to the $b$-th power gives $n^{b(i - B)} < j^{bi} \le n^{ai}$, contradicting $a i \le b(i - B)$.
+
+(a) Set $m := \lfloor \log_2 i / 2 \rfloor$ and $B := \pi(i - 1)$. For $i \ge 256$, we have $\log_2 i \ge 8$, so $m \ge 4$. By the elementary Chebyshev bound proved in Lemma~\ref{lem:app-half-log-pi},
+\[
+  \left\lfloor \frac{\log_2 i}{2} \right\rfloor \cdot \pi(i - 1) \le 3 i \qquad (\forall\, i \ge 1).
+\]
+Putting $a := m - 3$ and $b := m$ gives $a i = m i - 3 i \le m i - m B = b(i - B)$, so the general reduction immediately yields part~(a).
+
+(b) Given $b \ge 2$ and $i \ge 2^{6b}$, we have $\log_2 i \ge 6b$, hence $m := \lfloor \log_2 i / 2 \rfloor \ge 3b$. Notice that $j^b \le n^{b-1}$ implies $(j^m)^b = (j^b)^m \le (n^{b-1})^m = n^{mb - m} \le n^{(m-3)b}$ (since $m \ge 3b$), whence $j^m \le n^{m-3}$. Applying part~(a) completes the proof.
+
+(c) Given any real $\varepsilon > 0$, choose an integer $b \ge 2$ with $1/b \le \varepsilon$, and set $I_0 := 2^{6b}$. Whenever $I_0 \le i < j < n$ and $j \le n^{1-\varepsilon}$, we have $j \le n^{1 - 1/b}$, so $j^b \le n^{b-1}$ in $\N$, and part~(b) applies directly.
+\end{proof}
+
+\section{Analytic Prime Number Theorem Regimes (Proof of Theorem~\ref{thm:pnt})}\label{sec:pnt}
+
+Both parts of Theorem~\ref{thm:pnt} rest on a short-interval prime witness lemma.
+
+\begin{lemma}[Short-Interval Prime Witness Bridge]\label{lem:psi-bridge}
+Let $1 \le i < j \le n/2$. If there exists a prime $p$ satisfying $n - i < p \le n$, then $p \ge i$ and $p \mid \gcd\bigl(\binom{n}{i}, \binom{n}{j}\bigr)$.
+\end{lemma}
+
+\begin{proof}
+Since $i < j \le n/2$, we have $p > n - i > n - j \ge j > i$. Thus $p \mid n!$ (as $p \le n$), while $p$ exceeds all four factorials' upper limits $i, n - i, j, n - j$, so $p \nmid i!(n-i)!$ and $p \nmid j!(n-j)!$. Consequently $p \mid \binom{n}{i}$ and $p \mid \binom{n}{j}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pnt}]
+To produce a prime $p \in (n - i, n]$ from an asymptotic bound on $\psi(m) = \sum_{k=1}^m \Lambda(k)$, decompose
+\[
+  \psi(n) - \psi(n - i) = \sum_{\substack{n - i < p \le n \\ p \text{ prime}}} \log p
+  + \sum_{\substack{n - i < p^e \le n \\ e \ge 2}} \log p.
+\]
+The prime-power contribution ($e \ge 2$) is bounded elementarily by at most $\sqrt{n} \log n$ (there are at most $\sqrt{n}$ primes $p \le \sqrt{n}$, and each contributes at most $\lfloor \log_p n \rfloor \log p \le \log n$). Therefore, whenever $\psi(n) - \psi(n - i) > \sqrt{n} \log n$, there must exist a prime $p \in (n - i, n]$, and Lemma~\ref{lem:psi-bridge} finishes the proof!
+
+(a) Fix $c \ge 1$. By the Weak Prime Number Theorem (adapted from~\cite{KontorovichTaoPNT}), there exists $N_0 \in \N$ such that $|\psi(m) - m| \le m / (4c)$ for all $m \ge N_0$. Set $N_1 := \max\bigl(2 N_0,\, (16 c + 4)^4\bigr)$. For any $n \ge N_1$ and $1 \le i < j \le n/2$ with $n \le c i$, we have $n - i \ge n/2 \ge N_0$, so
+\[
+  \psi(n) - \psi(n - i) \ge i - \frac{n}{4c} - \frac{n - i}{4c} \ge i - \frac{n}{2c} \ge \frac{i}{2} \ge \frac{n}{2c}.
+\]
+Because $n \ge (16c + 4)^4$, we have $n/(2c) > \sqrt{n} \log n$, forcing a prime $p \in (n - i, n]$.
+
+(b) Assume $|\psi(m) - m| \le C m / (\log m)^{B+2}$ for all sufficiently large $m$. Then eventually $|\psi(m) - m| \le m / \bigl(4 (\log m)^{B+1}\bigr)$ (since $C / \log m \le 1/4$ for large $m$). For large $n$ and $i \ge n / (\log n)^B$ with $i < j \le n/2$, we have $n - i \ge n/2$, so $\log(n - i) \ge \frac{1}{2} \log n$. Substituting $(\log(n - i))^{-(B+1)} \le 2^{B+1} (\log n)^{-(B+1)}$ gives total error at most $(1 + 2^{B+1}) n / \bigl(4 (\log n)^{B+1}\bigr) \le i/2$ once $\log n \ge 2^B + 1/2$, whence
+\[
+  \psi(n) - \psi(n - i) \ge i - \frac{n}{4 (\log n)^{B+1}} - \frac{n - i}{4 (\log(n-i))^{B+1}}
+  \ge \frac{i}{2} \ge \frac{n}{2 (\log n)^B} > \sqrt{n} \log n
+\]
+for all sufficiently large $n \ge N_1$, again yielding a prime $p \in (n - i, n]$ via Lemma~\ref{lem:psi-bridge}.
+\end{proof}
+
+\section{Deep Structural Eliminations and the \texorpdfstring{$(A, B, C)$}{(A, B, C)} System for \texorpdfstring{$i = 3$}{i = 3} (Proof of Theorem~\ref{thm:i3})}\label{sec:i3}
+
+For $i = 3$, $\binom{n}{3} = \frac{n(n-1)(n-2)}{6}$. Suppose $j > 3$, $2j + 2 \le n$ (so $n \ge 10$), and NO prime $p \ge 3$ divides $\gcd\bigl(\binom{n}{3}, \binom{n}{j}\bigr)$. Following the piecewise helper in \texttt{anc/Erdos699Core.lean}, define for every $m \ge 1$ the effective $2$-$3$-part and complementary rough part
+\[
+  T(m) := \begin{cases}
+    2^{v_2(m)} & \text{if } 9 \mid m, \\
+    2^{v_2(m)} \cdot 3^{v_3(m)} & \text{if } 9 \nmid m,
+  \end{cases}
+  \qquad Q(m) := \frac{m}{T(m)}.
+\]
+Thus $T(m) \in \{2^{v_2(m)},\, 3 \cdot 2^{v_2(m)}\}$ always, every prime $p \ge 5$ dividing $m$ divides $Q(m)$ with full multiplicity $v_p(m)$, and $3 \mid Q(m) \iff 9 \mid m$ (in which case $3^{v_3(m)} \parallel Q(m)$). Note that $Q(n)$, $Q(n-1)$, and $Q(n-2)$ are odd and pairwise coprime.
+
+For each $r \in \{0, 1, 2\}$ and any prime $p \ge 3$ with $p^e \parallel Q(n - r)$ ($e \ge 1$), we claim that $p^e \mid j(j-1)(j-2)$ (and more specifically $p^e \mid j$ if $r = 0$, and $p^e \mid j(j-1)$ if $r = 1$). Indeed, if $p \ge 5$ then $p \mid \binom{n}{3}$, while if $p = 3$ then $9 \mid (n - r)$ gives $v_3\bigl(\binom{n}{3}\bigr) = v_3(n - r) - 1 \ge 1$, so in either case $p \mid \binom{n}{3}$. Because no prime $p \ge 3$ divides $\gcd\bigl(\binom{n}{3}, \binom{n}{j}\bigr)$, we have $p \nmid \binom{n}{j}$. By Kummer's theorem~\cite{Kummer1852}, $p \nmid \binom{n}{j}$ forces zero base-$p$ carries when adding $j$ and $n - j$, hence $j \bmod p^e \le n \bmod p^e = r$. Thus $p^e \mid j$ when $r = 0$, $p^e \mid j(j - 1)$ when $r = 1$, and $p^e \mid j(j - 1)(j - 2)$ when $r = 2$. Multiplying over prime powers gives
+\begin{equation}\label{eq:i3-Q-div}
+  Q(n) \mid j, \qquad Q(n-1) \mid j(j-1), \qquad Q(n-2) \mid j(j-1)(j-2).
+\end{equation}
+
+\begin{proof}[Proof of Theorem~\ref{thm:i3}]
+Assume for contradiction in parts~(a)--(c) that no prime $p \ge 3$ divides $\gcd\bigl(\binom{n}{3}, \binom{n}{j}\bigr)$. From $Q(n) \mid j$ and $0 < 2j < n = T(n) Q(n)$, write $j = c Q(n)$ with $1 \le c < T(n)/2$. Multiplying $Q(n-1) \mid j(j-1)$ by $T(n)^2$ and using $T(n) j = c n \equiv c \pmod{Q(n-1)}$ yields $Q(n-1) \mid c(c - T(n))$ (since $\gcd(Q(n-1), T(n)) \mid \gcd(Q(n-1), n) = 1$), so
+\[
+  Q(n-1) \mid c\bigl(T(n) - c\bigr).
+\]
+Likewise, multiplying $Q(n-2) \mid j(j-1)(j-2)$ by $T(n)^3$ and using $T(n) j = c n \equiv 2c \pmod{Q(n-2)}$ with $Q(n-2)$ odd gives
+\[
+  Q(n-2) \mid c\bigl(T(n) - c\bigr)\bigl(T(n) - 2c\bigr).
+\]
+Because $\gcd(Q(n-1), Q(n-2)) = 1$, their product $Q(n-1) Q(n-2)$ divides $c(T(n)-c)(T(n)-2c) > 0$. By the elementary polynomial identity
+\[
+  T^6 - 108\bigl(c(T - c)(T - 2c)\bigr)^2 = \bigl(6c(T - c) - T^2\bigr)^2 \bigl(12c(T - c) + T^2\bigr) \ge 0,
+\]
+we have $10\, c(T - c)(T - 2c) \le T^3$, whence multiplying by $T(n-1) T(n-2)$ yields the cubic bound
+\begin{equation}\label{eq:cubic-bound}
+  10(n - 1)(n - 2) \;\le\; T(n - 1)\, T(n - 2)\, T(n)^3.
+\end{equation}
+
+\medskip\noindent\textbf{Part (a).} Suppose $32 \nmid n$. Then $v_2(n) \le 4$, so $T(n) \in \{1, 2, 3, 4, 6, 8, 12, 16, 24, 48\}$. We dispatch each value directly:
+\begin{itemize}
+  \item $T(n) \in \{1, 2\}$ is impossible because $1 \le c < T(n)/2$ has no integer solution.
+  \item $T(n) = 3$ forces $n$ odd, $3 \mid n$, $c = 1$, and $T(n - 2) = 1$, so $n - 2 = Q(n - 2) \mid 1 \cdot 2 \cdot 1 = 2$, contradicting $n \ge 10$.
+  \item $T(n) = 6$ forces $6 \mid n$, $T(n - 1) = 1$, and $c \in \{1, 2\}$, so $n - 1 = Q(n - 1) \mid c(6 - c) \le 8$, contradicting $n \ge 10$.
+  \item For $T(n) \in \{4, 8, 12, 16, 24, 48\}$, we have $4 \mid n$, so $v_2(n - 1) = 0$ and $v_2(n - 2) = 1$; since at most one of $n - 1, n - 2$ is divisible by $3$ (and neither if $3 \mid n$), we have $T(n - 1) T(n - 2) \le 6$ in general and $T(n - 1) T(n - 2) \le 2$ whenever $12 \mid n$. Substituting into~\eqref{eq:cubic-bound} yields $n < 10, 20, 21, 52, 55, 151$ respectively, which combined with $T(n) \mid n$, $32 \nmid n$, and $n \ge 10$ leaves only $n \in \{12, 16, 24, 48\}$ (note that $n = 144$ satisfies $9 \mid 144$, so $T(144) = 16$, already ruled out by $n < 52$). Each of $n \in \{12, 16, 24, 48\}$ is eliminated directly across $3 < j \le n/2 - 1$.
+\end{itemize}
+
+\medskip\noindent\textbf{Quadratic threshold for parts (b)--(c).} With part~(a) proved, any hypothetical counterexample must satisfy $32 \mid n$. In particular $n - 1$ is odd, so $T(n - 1) \in \{1, 3\}$ (with $T(n - 1) = 1$ whenever $3 \mid n$, $3 \nmid (n - 1)$, or $9 \mid (n - 1)$). Since $Q(n - 1) \le c(T(n) - c)$ and $4 c(T(n) - c) = T(n)^2 - (T(n) - 2c)^2 \le T(n)^2$, multiplying by $4 T(n - 1)$ yields $4(n - 1) \le T(n - 1) T(n)^2$. Contrapositively,
+\begin{equation}\label{eq:effT-bound}
+  3\, T(n)^2 < 4(n - 1) \implies \exists\, p \ge 3 \text{ prime},\; p \mid \gcd\!\left(\binom{n}{3}, \binom{n}{j}\right),
+\end{equation}
+and whenever $T(n - 1) = 1$ (in particular if $3 \mid n$, $3 \nmid (n - 1)$, or $9 \mid (n - 1)$), the sharper bound $T(n)^2 < 4(n - 1)$ already suffices.
+
+\medskip\noindent\textbf{Part (b).} Suppose $32 \mid n$, $64 \nmid n$, and $3 \nmid n$. Write $n = 32 m$ with $m$ odd and $3 \nmid m$. Then $T(n) = 32$, so $3 T(n)^2 = 3072 < 4(32m - 1)$ for all $m \ge 25$, closing every $m \ge 25$ via~\eqref{eq:effT-bound}. For $m = 1$ ($n = 32$) we check $3 < j \le 15$ directly; the remaining seven sporadic values are eliminated in \texttt{anc/Erdos699Core.lean} via explicit rough divisors $Q_1 \mid Q(n - 1)$ leaving no valid $c \in [1, 15]$ with $Q_1 \mid c(32 - c)$:
+\[
+  (m, Q_1) \in \{(5, 53),\, (7, 223),\, (11, 351),\, (13, 83),\, (17, 181),\, (19, 607),\, (23, 49)\}.
+\]
+
+\medskip\noindent\textbf{Part (c).} Suppose $64 \mid n$, $128 \nmid n$, and $3 \nmid n$. Write $n = 64 m$ with $m$ odd and $3 \nmid m$. Here $T(n) = 64$, so $3 T(n)^2 = 12288 < 4(64m - 1)$ closes all $m \ge 49$. For $m = 1$ ($n = 64$) we check all $3 < j \le 31$ directly. For $17 \le m \le 47$ with $3 \nmid (64m - 1)$ or $9 \mid (64m - 1)$, our piecewise definition gives $T(n - 1) = 1$, which upgrades the threshold to $T(n)^2 < 4(n-1)$ and eliminates all such $m$. The remaining seven sporadic values are eliminated in \texttt{anc/Erdos699Core.lean} via explicit rough divisors $Q_1 \mid Q(n - 1)$ leaving no valid $c \in [1, 31]$ with $Q_1 \mid c(64 - c)$, namely $(m, Q_1) \in \{(5, 319),\, (7, 149),\, (11, 703),\, (13, 277),\, (25, 533),\, (31, 661),\, (43, 131)\}$.
+
+\medskip\noindent\textbf{Part (d).} Now suppose $32 \mid n$ and $3 \mid n$ (so $96 \mid n$), and assume no prime $p \ge 3$ divides $\gcd(\binom{n}{3}, \binom{n}{j})$. Because $4 \mid n$ and $3 \mid n$, we have $n - 1 \equiv 2 \pmod{3}$ and $n - 1$ is odd, so $Q(n - 1) = n - 1$; likewise $n - 2 \equiv 1 \pmod{3}$ and $v_2(n - 2) = 1$, so $Q(n - 2) = (n - 2) / 2$ is odd. From~\eqref{eq:i3-Q-div}, we have both
+\[
+  (n - 1) \mid j(j - 1) \qquad \text{and} \qquad \frac{n - 2}{2} \mid j(j - 1)(j - 2).
+\]
+Since $j, j - 1, j - 2$ share at most the prime $2$ (which does not divide $(n - 2)/2$), the odd integer $(n - 2)/2$ factors uniquely as $x y z = (n - 2)/2$ with $x, y, z$ odd and $x \mid j$, $y \mid (j - 1)$, $z \mid (j - 2)$. Note also $\gcd(x, n - 1) = \gcd(y, n - 1) = \gcd(z, n - 1) = 1$.
+
+Now compute the three quadratic multiples:
+\begin{itemize}
+  \item Because $x \mid (n - 2)$ and $x \mid j$, we have $x \mid (n - 2 + j)$ and hence $x^2 \mid j(n - 2 + j)$. Meanwhile $j(n - 2 + j) = j(j - 1) + j(n - 1)$ is divisible by $n - 1$. Since $\gcd(x^2, n - 1) = 1$, there exists $A \in \N$ with $A x^2 (n - 1) = j(n - 2 + j)$, giving~\eqref{eq:A-id}.
+  \item Similarly, $y \mid (j - 1)$ and $y \mid (n - 2)$ give $y \mid (n - 1 - j)$, while $(j - 1)(n - 1 - j) = (j - 1)(n - 1) - j(j - 1)$ is divisible by $n - 1$, yielding $B \in \N$ satisfying~\eqref{eq:B-id}.
+  \item Finally, $z \mid (j - 2)$ and $z \mid (n - 2)$ give $z \mid (n - j)$ and $z \mid (2n - 2 - j)$, while
+  \[
+    (2n - 2 - j)(n - j) = \bigl(2(n - 1) - j\bigr)\bigl((n - 1) - (j - 1)\bigr) = 2(n - 1)^2 - (3j - 2)(n - 1) + j(j - 1)
+  \]
+  is divisible by $n - 1$, yielding $C \in \N$ satisfying~\eqref{eq:C-id}.
+\end{itemize}
+
+Next, set $q := j(j - 1) / (n - 1) \ge 1$, $X := A x^2$, $Y := B y^2$, and $Z := C z^2$. Because $j > 3$ and $2j + 2 \le n$ imply $n - 1 - j \ge j + 1 > 0$, all three right-hand sides of~\eqref{eq:A-id}--\eqref{eq:C-id} are strictly positive, whence $A, B, C \ge 1$. Direct substitution of~\eqref{eq:A-id}--\eqref{eq:C-id} gives the linear identities
+\[
+  X = Y + 2q + 1, \qquad j = Y + q + 1, \qquad X + 2Y + Z = 2(n - 1),
+\]
+so in particular $A \equiv C \not\equiv B \pmod{2}$ (as $x, y, z$ are odd and $X - Y = 2q + 1$ is odd). Eliminating $j$ and $n$ yields $q Z = 2Y(Y + 1) + q(Y + 1)$, and then eliminating $q$ via $2q = X - Y - 1$ gives
+\[
+  X Z + 1 = X Y + Y Z + 3 Y^2 + 2(n - 1),
+\]
+which is precisely~\eqref{eq:ABC-quad}.
+
+Finally, we rule out any 1- or 2-bucket collapse ($x = 1$, $y = 1$, or $z = 1$):
+\begin{itemize}
+  \item From $j(j-1) + (n-2+j)(n-1-j) = (n-1)(n-2) = (n-1)(2xyz)$, applying $4uv \le (u+v)^2$ to the product of~\eqref{eq:A-id} and~\eqref{eq:B-id} gives $AB \le z^2$; since $AB$ is even and $z^2$ is odd, $AB < z^2$, ruling out $z = 1$.
+  \item Symmetrically, $(n-1-j)(n-j) + (j-1)(2n-2-j) = (n-1)(n-2)$ applied to~\eqref{eq:B-id} and~\eqref{eq:C-id} gives $BC \le x^2$, hence $BC < x^2$ by parity, ruling out $x = 1$.
+  \item If $y = 1$, then $2xz = n - 2$ and $B = j - 1 - q$. Since $(j - q)(n - 1) = j(n - j)$ and $\gcd(xz, n - 1) = 1$, both $x \mid (j - q)$ and $z \mid (j - q)$, so $\gcd(x, z) = 1$ gives $xz \mid (j - q) = B + 1$. Yet $q \ge 1$ forces $B + 1 = j - q < j \le (n - 2)/2 = xz$, a contradiction.
+\end{itemize}
+Because $x, y, z > 1$ are odd and coprime to $3$ (as $n - 2 \equiv 1 \pmod{3}$), we conclude $x, y, z \ge 5$.
+\end{proof}
+
+\section{Architecture, Formal Verification, and the Open Core}\label{sec:formal}
+
+Figure~\ref{fig:architecture} illustrates the logical dependencies connecting the five theorem families proved in \texttt{anc/Erdos699Core.lean}.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=3pt, align=center, font=\footnotesize, minimum height=0.85cm, inner sep=4pt, fill=gray!6},
+  arr/.style={->, >=stealth, thick}
+]
+  \node[box, text width=4.4cm] (rs) at (2.2, 3.2) {\textbf{Rough/Smooth \& Kummer}\\Lem.~\ref{lem:rough-smooth}, Odd-AP \& Hanson};
+  \node[box, text width=4.0cm] (psi) at (8.8, 3.2) {\textbf{Short-Interval $\psi$ Bridge}\\Lem.~\ref{lem:psi-bridge} \& WeakPNT~\cite{KontorovichTaoPNT}};
+
+  \node[box, text width=3.8cm] (eb) at (0, 1.5) {\textbf{Boundary \& $j \le 2i$}\\Thm.~\ref{thm:elem-boundary} ($i \le 2$, $j^2 < n$, $2j \le n \le 2j+1$)};
+  \node[box, text width=3.8cm] (fs) at (4.4, 1.5) {\textbf{Farey \& Sub-Power}\\Thms.~\ref{thm:farey}--\ref{thm:subpower} (Farey $m/k$, $j \le n^{1-\varepsilon}$)};
+  \node[box, text width=4.0cm] (pnt) at (8.8, 1.5) {\textbf{Analytic PNT Regimes}\\Thm.~\ref{thm:pnt} ($n \le c i$, $i \ge n/(\log n)^B$)};
+
+  \node[box, text width=4.4cm] (i3base) at (2.2, -0.3) {\textbf{Kummer \& Effective $T(n), Q(n)$}\\$Q(n-r) \mid j(j-1)(j-2)$};
+  \node[box, text width=5.6cm] (i3) at (8.0, -0.3) {\textbf{Deep $i = 3$ Eliminations \& $(A, B, C)$ Reduction}\\Thm.~\ref{thm:i3} ($32 \nmid n$, $v_2 \in \{5,6\}$ with $3 \nmid n$, strict 3-bucket $96 \mid n$)};
+
+  \draw[arr] (rs) -- (eb);
+  \draw[arr] (rs) -- (fs);
+  \draw[arr] (psi) -- (pnt);
+  \draw[arr] (i3base) -- (i3);
+\end{tikzpicture}
+\caption{Logical architecture of the 15 formally verified theorems in \texttt{anc/Erdos699Core.lean}.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Machine Verification in Lean~4}
+All 15 theorems in Theorems~\ref{thm:elem-boundary}--\ref{thm:i3} have been formalized and kernel-verified in Lean~4.35.0-rc2 (toolchain \path{leanprover/lean4:v4.35.0-rc2}) with Mathlib pinned to commit \texttt{06535612} inside the ancillary file \texttt{anc/Erdos699Core.lean} (11,945 lines, 15 public theorems under \texttt{namespace Erdos699}). Verification is reproduced by running \texttt{lake build Erdos699Core} inside \texttt{anc/} (using the bundled Lake configuration, manifest, and toolchain files). Every public theorem statement uses only standard Mathlib primitives (binomial coefficients, greatest common divisors, primality, integer and real logarithms, and the von~Mangoldt function) with zero custom definitions in the public theorem signatures, compiles with zero errors and zero warnings under \texttt{-DwarningAsError=true}, and depends strictly on Lean's three standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} (zero \texttt{sorry}, zero trusted compiler evaluation, zero custom axioms). Table~\ref{tab:lean-map} gives the exact correspondence between paper results and Lean declarations.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Paper Result} & \textbf{Lean Declaration (\texttt{Erdos699.*})} & \textbf{Summary} \\
+\midrule
+Thm.~\ref{thm:elem-boundary}(a) & \texttt{erdos699\_i\_le\_two} & Complete closure for $1 \le i \le 2$ ($i < j < n$) \\
+Thm.~\ref{thm:elem-boundary}(b) & \texttt{erdos699\_j\_sq\_lt\_n} & Global large-$n$ closure $j^2 < n$ \\
+Thm.~\ref{thm:elem-boundary}(c) & \texttt{erdos699\_boundary\_complete} & Complete central boundary $2j \le n \le 2j + 1$ \\
+Thm.~\ref{thm:elem-boundary}(d) & \texttt{erdos699\_j\_le\_two\_i} & Widened linear band $j \le 2i$ ($i \ge 2^{61}$) \\
+\midrule
+Thm.~\ref{thm:farey}(a) & \texttt{erdos699\_near\_central\_explicit} & Near-central band $(n - 2j + i)^{36} < n - i + 1$ \\
+Thm.~\ref{thm:farey}(b) & \texttt{erdos699\_farey\_explicit} & Farey neighborhood around reduced $m/k$ \\
+\midrule
+Thm.~\ref{thm:subpower}(a) & \texttt{erdos699\_of\_j\_pow\_half\_log\_le} & Explicit $j^{\lfloor \log_2 i / 2 \rfloor} \le n^{\lfloor \log_2 i / 2 \rfloor - 3}$ ($i \ge 256$) \\
+Thm.~\ref{thm:subpower}(b) & \texttt{erdos699\_of\_j\_pow\_le\_n\_pow\_pred} & Uniform $j^b \le n^{b-1}$ ($b \ge 2$, $i \ge 2^{6b}$) \\
+Thm.~\ref{thm:subpower}(c) & \texttt{erdos699\_real\_subpower} & Full sub-power $j \le n^{1-\varepsilon}$ ($\forall \varepsilon > 0$) \\
+\midrule
+Thm.~\ref{thm:pnt}(a) & \texttt{erdos699\_linear\_ratio\_large\_n} & Linear ratio $n \le c i$ ($\forall c \ge 1$, via WeakPNT) \\
+Thm.~\ref{thm:pnt}(b) & \texttt{erdos699\_polylog\_of\_psi\_err} & Polylog bridge: $\psi$-error $\Rightarrow$ $i \ge n / (\log n)^B$ \\
+\midrule
+Thm.~\ref{thm:i3}(a) & \texttt{erdos699\_i3\_not\_dvd\_32} & $i = 3$ closure for $32 \nmid n$ \\
+Thm.~\ref{thm:i3}(b) & \texttt{erdos699\_i3\_v2\_eq\_5\_not\_three\_dvd} & $i = 3$ closure for $v_2(n) = 5$, $3 \nmid n$ \\
+Thm.~\ref{thm:i3}(c) & \texttt{erdos699\_i3\_v2\_eq\_6\_not\_three\_dvd} & $i = 3$ closure for $v_2(n) = 6$, $3 \nmid n$ \\
+Thm.~\ref{thm:i3}(d) & \texttt{erdos699\_i3\_ninety\_six\_dvd\_strict\_three\_buckets} & Strict 3-bucket $(A,B,C)$ Diophantine reduction \\
+\bottomrule
+\end{tabular}
+\caption{Exact correspondence between paper theorems and pure-Mathlib Lean~4 declarations in \texttt{anc/Erdos699Core.lean}.}
+\label{tab:lean-map}
+\end{table}
+
+\subsection{The Remaining Open Core}
+Two concrete barriers separate Theorems~\ref{thm:elem-boundary}--\ref{thm:i3} from a complete resolution of Conjecture~\ref{conj:699}:
+\begin{enumerate}[label=(\arabic*)]
+  \item \emph{Bounded small $i$ ($i = 3$ and fixed $i \ge 4$ below $I_0(\varepsilon)$):} For $i = 3$, two infinite branches remain open beyond Theorem~\ref{thm:i3}: (i) $96 \mid n$, which Theorem~\ref{thm:i3}(d) reduces to ruling out strict three-bucket solutions of~\eqref{eq:A-id}--\eqref{eq:ABC-quad} (with $Q(n) \le T(n)/4$), and (ii) $128 \mid n$ with $3 \nmid n$ (unclosed past $v_2(n) = 6$, with $Q(n) \le \frac{T(n-1)}{4} T(n) \le \frac{3}{4} T(n)$). Direct Chinese Remainder Theorem (CRT) searches up to $n \le 2.5 \times 10^6$ find no counterexamples to Conjecture~\ref{conj:699} for $i = 3$ (and no pure-divisibility solutions on $96 \mid n$ up to $n = 96{,}000$).
+
+  Yet the pure divisibility equations $(n - 1) \mid j(j-1)$ and $\frac{n-2}{2} \mid j(j-1)(j-2)$ \emph{do} admit nontrivial solutions outside $96 \mid n$: for example $n = 76{,}672 = 128 \cdot 599$, $j = 26{,}775$, with $(x, y, z) = (85, 11, 41)$ and $(A, B, C) = (5, 144, 49)$ (which satisfies $9 \mid (n - 1)$, hence $3 \mid \binom{n}{3}$, and shares seven of the eight odd prime divisors of $\binom{n}{3}$, namely $\{3, 5, 7, 11, 17, 41, 599\}$, missing only $1217 \mid (n - 1)$), and $n = 2{,}218{,}328$, $j = 468{,}787$, with $(x, y, z) = (209, 3, 1769)$ (sharing seven of the nine odd prime divisors of $\binom{n}{3}$, namely $\{7, 11, 19, 23, 29, 61, 5659\}$, missing $43$ and $2243$ dividing $n - 1$; here $v_2(n) = 3$ and $y = 3$). In both examples, the shared odd primes dividing $n - 1$ or $n - 2$ arise from higher-digit base-$p$ carries (since the two divisibility conditions eliminate their units-digit carries), whereas the shared primes dividing $n$ ($599$ in the first example; $7$ and $5659$ in the second) carry already at the units digit because $Q(n) \mid j$ is not enforced.
+
+  Ruling out simultaneous multi-base carry-free intersections as $T(n) \to \infty$ (including the $Q(n) = 1$ families $n = 2^a$ and $n = 3 \cdot 2^a$) collides with classical multi-base / Subspace-Theorem obstructions~\cite{Schmidt1972,Schlickewei1977}. Likewise, for any fixed $i \ge 4$ (below the $\varepsilon$-dependent threshold $I_0(\varepsilon) = 2^{6\max(2, \lceil 1/\varepsilon \rceil)}$ of Theorem~\ref{thm:subpower}(c)), the range $\sqrt{n} \le j \le n/2 - 1$ away from low-denominator Farey neighborhoods remains open.
+  \item \emph{Intermediate large $i$ ($i$ growing sub-linearly in $n$ with $j = n^{1 - o(1)}$):} Theorem~\ref{thm:subpower}(c) covers $j \le n^{1 - \varepsilon}$ for every fixed $\varepsilon > 0$. Classically, combining Lemma~\ref{lem:psi-bridge} with short-interval prime theorems (Huxley~\cite{Huxley1972} and Baker, Harman, and Pintz~\cite{BakerHarmanPintz2001}) already closes $i \ge n^{0.525}$ for all large $n$, so the \emph{mathematical} open gap in this regime is $j = n^{1 - o(1)}$ with $i < n^{0.525}$ away from low-denominator Farey neighborhoods. Inside our Lean~4 formalization, where Theorem~\ref{thm:pnt} rests on WeakPNT (and modularly on polylogarithmic $\psi$-error bounds), closing the formalized gap $i < n / (\log n)^B$ without importing zero-free regions or zero-density estimates remains open.
+\end{enumerate}
+
+\appendix
+\section{Elementary Prime-Counting and Primorial Lemmas}\label{app:elem-primes}
+
+To keep the proofs of Theorems~\ref{thm:elem-boundary}(c)--(d), \ref{thm:farey}, and~\ref{thm:subpower}(a) self-contained on paper (leaving only the finite computational range $3 \le i \le 19{,}999$ of Theorem~\ref{thm:elem-boundary}(c) and vendored WeakPNT delegated to \texttt{anc/Erdos699Core.lean}), we record elementary proofs of the four auxiliary bounds used above.
+
+\begin{lemma}[Chebyshev Primorial and Log-Weighted Prime Count]\label{lem:app-half-log-pi}
+For every integer $x \ge 1$, the primorial satisfies $P(x) := \prod_{p \le x} p \le 4^x$. Consequently, for every integer $i \ge 1$,
+\[
+  \left\lfloor \frac{\log_2 i}{2} \right\rfloor \cdot \pi(i - 1) \;\le\; 3 i.
+\]
+\end{lemma}
+
+\begin{proof}
+We verify $P(x) \le 4^x$ by strong induction on $x$. For $x \le 2$ it is immediate; for even $x > 2$, $P(x) = P(x - 1) \le 4^{x-1} < 4^x$; for odd $x = 2k + 1$ ($k \ge 1$), every prime $p \in (k + 1, 2k + 1]$ divides $\binom{2k+1}{k}$, and $2\binom{2k+1}{k} = \binom{2k+1}{k} + \binom{2k+1}{k+1} \le 2^{2k+1}$ gives $\binom{2k+1}{k} \le 4^k$, whence $P(2k + 1) \le P(k + 1)\binom{2k+1}{k} \le 4^{k+1} \cdot 4^k = 4^{2k+1}$.
+
+For the second inequality, set $m := \lfloor \log_2 i / 2 \rfloor$ and partition the primes $p < i$ into $S_{\mathrm{lo}} := \{p < 2^m\}$ and $S_{\mathrm{hi}} := \{2^m \le p < i\}$. Since $|S_{\mathrm{lo}}| \le 2^m$ and $m \le 2^m$, we have $m |S_{\mathrm{lo}}| \le 2^{2m} \le 2^{\log_2 i} \le i$. For the upper part,
+\[
+  2^{m |S_{\mathrm{hi}}|} \;=\; (2^m)^{|S_{\mathrm{hi}}|} \;\le\; \prod_{p \in S_{\mathrm{hi}}} p \;\le\; P(i) \;\le\; 4^i \;=\; 2^{2i},
+\]
+whence $m |S_{\mathrm{hi}}| \le 2i$. Adding the two bounds yields $m \cdot \pi(i - 1) = m(|S_{\mathrm{lo}}| + |S_{\mathrm{hi}}|) \le 3i$.
+\end{proof}
+
+\begin{lemma}[Mod-$6$ Sieve Lower Bound for Theorem~\ref{thm:farey}]\label{lem:app-mod6-sieve}
+For every integer $i \ge 24$, $\lfloor i / 2 \rfloor - \pi(i) \ge \lfloor i / 12 \rfloor \ge 2$.
+\end{lemma}
+
+\begin{proof}
+Every prime $p \le i$ either lies in $\{2, 3\}$ or satisfies $p \equiv 1$ or $5 \pmod{6}$ with $p \neq 1$. Counting multiples in $[1, i]$ therefore gives
+\[
+  \pi(i) \;\le\; 2 + \bigl(\lfloor (i + 5) / 6 \rfloor - 1\bigr) + \lfloor (i + 1) / 6 \rfloor \;=\; 1 + \lfloor (i + 5) / 6 \rfloor + \lfloor (i + 1) / 6 \rfloor \;\le\; \lfloor i / 3 \rfloor + 2,
+\]
+where the last step is checked directly for each residue $i \bmod 6 \in \{0, \dots, 5\}$. Writing $i = 12q + r$ with $q \ge 2$ and $0 \le r < 12$, we obtain
+\[
+  \lfloor i / 2 \rfloor - \pi(i) \;\ge\; (6q + \lfloor r / 2 \rfloor) - (4q + \lfloor r / 3 \rfloor + 2) \;=\; (2q - 2) + (\lfloor r / 2 \rfloor - \lfloor r / 3 \rfloor) \;\ge\; q \;=\; \lfloor i / 12 \rfloor \;\ge\; 2. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Mod-$6$ Multinomial Primorial Bound and Odd-Prime Count]\label{lem:app-primorial-12}
+For every integer $x \ge 0$, $P(x)^2 \le 12^x$ and $5 \pi_{\mathrm{odd}}(x) \le x + 835$.
+\end{lemma}
+
+\begin{proof}
+For $P(x)^2 \le 12^x$, direct verification handles $x \le 73$. For $x > 73$, proceed by strong induction on $x$. If $x$ is composite, $P(x)^2 = P(x - 1)^2 \le 12^{x - 1} < 12^x$. Otherwise $x$ is prime and $x \equiv 1$ or $5 \pmod{6}$. For any $m \ge 1$, the multinomial expansion $(3 + 2 + 1)^{6m} = 6^{6m}$ yields $\binom{6m}{3m, 2m, m} \cdot 3^{3m} 2^{2m} \le 6^{6m}$, so $\binom{6m}{3m, 2m, m} \le (6^6 / 108)^m = 432^m$.
+\begin{itemize}
+  \item If $x = 6m + 1$ ($m \ge 13$), every prime $p \in (m + 1, 6m + 1]$ divides $M_1(m) := \binom{6m+1}{3m}\binom{3m+1}{m+1} = \frac{6m+1}{m+1}\binom{6m}{3m,2m,m} \le 6 \cdot 432^m$. Since $432^2 = 9 \cdot 12^4$ and $36 \cdot 3^m \le 4^m$ for all $m \ge 13$, induction gives
+  \[
+    P(6m + 1)^2 \;\le\; P(m + 1)^2 M_1(m)^2 \;\le\; 12^{m+1} \cdot 36 \cdot 9^m \cdot 12^{4m} \;\le\; 12^m \cdot 12^{5m+1} \;=\; 12^{6m+1}.
+  \]
+  \item If $x = 6m + 5$ ($m \ge 3$), every prime $p \in (m + 1, 6m + 5]$ divides $M_5(m) := \binom{6m+5}{3m+2}\binom{3m+3}{m+1} = \frac{1}{2}\binom{6(m+1)}{3(m+1),2(m+1),m+1} \le 216 \cdot 432^m$. Using $4 \cdot 216^2 = 9 \cdot 12^4$ and $9 \cdot 3^m \le 4 \cdot 4^m$ for all $m \ge 3$, induction gives
+  \[
+    4 P(6m + 5)^2 \;\le\; 12^{m+1} \cdot 9 \cdot 9^m \cdot 12^{4m+4} \;\le\; 4 \cdot 12^m \cdot 12^{5m+5} \;=\; 4 \cdot 12^{6m+5}.
+  \]
+\end{itemize}
+For the odd-prime count, the mod-$6$ bound $\pi_{\mathrm{odd}}(x) \le \lfloor (x + 5)/6 \rfloor + \lfloor (x + 1)/6 \rfloor$ gives $\pi_{\mathrm{odd}}(500) \le 167$, proving $5\pi_{\mathrm{odd}}(x) \le 835 \le x + 835$ for $x \le 500$. For $x > 500$, let $s := \pi_{\mathrm{odd}}(x) - \pi_{\mathrm{odd}}(500)$ count the primes in $(500, x]$. Since $12^5 = 248{,}832 < 250{,}000 = 500^2$,
+\[
+  12^{5s} \;\le\; (500^2)^s \;\le\; \biggl(\prod_{500 < p \le x} p\biggr)^2 \;\le\; P(x)^2 \;\le\; 12^x,
+\]
+whence $5s \le x$ and $5\pi_{\mathrm{odd}}(x) = 5\pi_{\mathrm{odd}}(500) + 5s \le 835 + x$.
+\end{proof}
+
+\begin{lemma}[Odd-AP Contradiction for $i \ge 20{,}000$ in Theorem~\ref{thm:elem-boundary}(c)]\label{lem:app-central-20000}
+Under the hypotheses of the contradiction argument in the proof of Theorem~\ref{thm:elem-boundary}(c), no counterexample exists with $i \ge 20{,}000$.
+\end{lemma}
+
+\begin{proof}
+Set $m := \lfloor i / 2 \rfloor \ge 10{,}000$, $k := \pi_{\mathrm{odd}}(\min(i, \lfloor \sqrt{n} \rfloor))$, and $Q := \prod_{\sqrt{n} < p \le i} p$. Combining the two displayed inequalities in the proof of Theorem~\ref{thm:elem-boundary}(c) with $16^m \le (4m + 1)\binom{4m}{2m}$ and $2^m \le 2m \cdot 2^{v_2(m!)}$ (as $m - v_2(m!) = s_2(m) \le \log_2(2m)$), canceling $8^m m!$ yields the master inequality
+\begin{equation}\label{eq:app-master}
+  (4n)^m \;\le\; 2m(4m + 1)\, m^m n^k Q.
+\end{equation}
+\textbf{Case 1: $n \ge m^2$.} Then $\lfloor \sqrt{n} \rfloor \ge m$, so every prime $p \in (\sqrt{n}, i]$ exceeds $m$. Separating $p = m + 1$ (if prime), the remaining primes in $(m + 1, 2m + 1]$ divide $\binom{2m+1}{m} \le 4^m$, giving $Q \le (m + 1) 4^m$. Substituting into~\eqref{eq:app-master} and canceling $4^m$ gives $n^m \le C m^m n^k$ with $C := 2m(4m + 1)(m + 1) < m^4$ (for $m \ge 10{,}000$). Squaring and applying $m^2 \le n$ gives $n^{2m} \le C^2 n^{m + 2k}$. By Lemma~\ref{lem:app-primorial-12}, $5k \le 5\pi_{\mathrm{odd}}(i) \le i + 835$, so $2k + 4 \le m$ for $m \ge 10{,}000$; canceling $n^{m + 2k}$ yields $m^8 \le n^4 \le C^2 < m^8$, a contradiction.
+
+\textbf{Case 2: $n < m^2$.} By Lemma~\ref{lem:app-primorial-12}, $Q^2 \le P(i)^2 \le 12^{2m+1} = 12 \cdot 16^m \cdot 9^m$. Squaring~\eqref{eq:app-master} and canceling $16^m$ gives
+\[
+  n^{2m} \;\le\; P_0 (9 m^2)^m n^{2k}, \qquad P_0 := 12\bigl(2m(4m + 1)\bigr)^2.
+\]
+Here $P_0 < 2^{\lfloor m / 20 \rfloor}$ for all $m \ge 10{,}000$ (by induction on $u = \lfloor m / 20 \rfloor \ge 500$, using $P_0 \le 10^4 (21u)^4 < 2^u$), and mod-$6$ counting gives $3k \le \lfloor \sqrt{n} \rfloor + 3$. Four sub-bands exhaust $4m + 2 \le n < m^2$:
+\begin{itemize}
+  \item $m^2 / 4 \le n < m^2$: Then $9m^2 \le 36n$, so $n^m \le P_0 36^m n^{2k}$. Cubing and using $6k \le 2m + 6$ gives $n^{m-6} \le P_0^3 \cdot 46656^m$; since $n \ge m^2 / 4 \ge 2 \cdot 46656$, canceling $46656^{m-6}$ yields $2^{m-6} \le P_0^3 \cdot 46656^6 < 2^{3\lfloor m/20 \rfloor + 100}$, impossible for $m \ge 10{,}000$.
+  \item $m^{3/2} \le n < m^2 / 4$: Then $2\lfloor \sqrt{n} \rfloor < m$, so $6k \le m + 6$. Cubing $n^{2m} \le P_0(9m^2)^m n^{2k}$ and using $m^3 \le n^2$ gives $n^{m-6} \le P_0^3 \cdot 729^m$; since $n \ge m^{3/2} \ge 2 \cdot 729$, canceling $729^{m-6}$ yields $2^{m-6} \le P_0^3 \cdot 729^6 < 2^{3\lfloor m/20 \rfloor + 100}$, contradiction.
+  \item $9m \le n < m^{3/2}$: Canceling $(9m^2)^m$ from $n^{2m} \ge (81 m^2)^m$ yields $9^m \le P_0 n^{2k}$. Setting $q := \lfloor m^{1/4} \rfloor \ge 10$ gives $n < (q + 1)^6 \le 9^q$ and $\lfloor \sqrt{n} \rfloor < (q + 1)^3$, whence $2kq + \lfloor m/10 \rfloor \le m$ and $9^{\lfloor m/10 \rfloor} \le P_0 < 2^{\lfloor m/20 \rfloor}$, contradiction.
+  \item $4m + 2 \le n < 9m$: Canceling $m^{2m}$ from $n^{2m} \ge (16m^2)^m$ gives $16^m \le P_0 9^m n^{2k}$. Setting $s := \lfloor \sqrt{m} \rfloor \ge 100$ and $q_1 := \lfloor s / 5 \rfloor \ge 20$ gives $n < 225(q_1 + 1)^2 \le 3^{q_1}$ and $k \le s + 1$, so $e := 2kq_1$ satisfies $d := m - 2e \ge \lfloor m / 10 \rfloor$. Since $9^{2e} 3^e = 243^e < 256^e = 16^{2e}$, canceling $16^{2e}$ yields $16^d \le P_0 9^d$, while $2^{\lfloor d/2 \rfloor} 9^d \le 16^d$ (as $2 \cdot 9^2 < 16^2$) forces $2^{\lfloor m/20 \rfloor} \le 2^{\lfloor d/2 \rfloor} \le P_0 < 2^{\lfloor m/20 \rfloor}$, contradiction. \qedhere
+\end{itemize}
+\end{proof}
+
+\section*{Acknowledgements}
+The author thanks the Lean~4 and Mathlib communities and Thomas Bloom's Erd\H{o}s Problems database~\cite{BloomErdos699}. We gratefully acknowledge Alex Kontorovich, Terence Tao, and the PrimeNumberTheoremAnd contributors~\cite{KontorovichTaoPNT} (Apache-2.0 License), from whose repository (commit \texttt{471f10c8}) the Wiener-Tauberian Weak Prime Number Theorem module used in Theorem~\ref{thm:pnt}(a) was adapted. Exploratory theorem discovery and Lean~4 proof synthesis were assisted by large language models operating within the author's human-in-the-loop proving harness; every formal theorem statement, proof, and manuscript argument was independently audited by the author and machine-checked by the Lean~4 kernel.
+
+\providecommand{\bysame}{\leavevmode\hbox to3em{\hrulefill}\thinspace}
+\providecommand{\MR}{\relax\ifhmode\unskip\space\fi MR }
+% \MRhref is called by the amsart/book/proc definition of \MR.
+\providecommand{\MRhref}[2]{%
+  \href{http://www.ams.org/mathscinet-getitem?mr=#1}{#2}
+}
+\providecommand{\href}[2]{#2}
+\begin{thebibliography}{10}
+
+\bibitem{BakerHarmanPintz2001}
+R.~C. Baker, G.~Harman, and J.~Pintz, \emph{The difference between consecutive
+  primes, {II}}, Proceedings of the London Mathematical Society \textbf{83}
+  (2001), no.~3, 532--562.
+
+\bibitem{BloomErdos699}
+Thomas~F. Bloom, \emph{{Erd{\H{o}}s} {P}roblem \#699},
+  \url{https://www.erdosproblems.com/699}, 2026, Erd{\H{o}}s Problems database
+  (accessed December 2026; records the $j \le \frac{3}{2} i$ and $n = 2j$ cases
+  proved by Price using GPT~5.6).
+
+\bibitem{deLaValleePoussin1899}
+Charles-Jean de~la Vall{\'e}e~Poussin, \emph{Sur la fonction $\zeta(s)$ de
+  {R}iemann et le nombre des nombres premiers inf{\'e}rieurs {\`a} une limite
+  donn{\'e}e}, M{\'e}moires couronn{\'e}s et autres m{\'e}moires publi{\'e}s
+  par l'Acad{\'e}mie royale des sciences, des lettres et des beaux-arts de
+  Belgique \textbf{59} (1899), no.~1, 1--74.
+
+\bibitem{EEES1978}
+E.~F. Ecklund, Jr., R.~B. Eggleton, P.~Erd{\H{o}}s, and J.~L. Selfridge,
+  \emph{On the prime factorization of binomial coefficients}, Journal of the
+  Australian Mathematical Society \textbf{26} (1978), no.~3, 257--269.
+
+\bibitem{Erdos1934}
+Paul Erd{\H{o}}s, \emph{A theorem of {S}ylvester and {S}chur}, Journal of the
+  London Mathematical Society \textbf{s1-9} (1934), no.~4, 282--288.
+
+\bibitem{ErdosSzekeres1978}
+Paul Erd{\H{o}}s and George Szekeres, \emph{Some number theoretic problems on
+  binomial coefficients}, Australian Mathematical Society Gazette \textbf{5}
+  (1978), 97--99.
+
+\bibitem{Guy2004}
+Richard~K. Guy, \emph{Unsolved problems in number theory}, 3rd ed., Problem
+  Books in Mathematics, Springer, New York, 2004.
+
+\bibitem{Hanson1972}
+Denis Hanson, \emph{On the product of the primes}, Canadian Mathematical
+  Bulletin \textbf{15} (1972), no.~1, 33--37.
+
+\bibitem{Huxley1972}
+M.~N. Huxley, \emph{On the difference between consecutive primes}, Inventiones
+  Mathematicae \textbf{15} (1972), no.~2, 164--170.
+
+\bibitem{KontorovichTaoPNT}
+Alex Kontorovich, Terence Tao, and {the PrimeNumberTheoremAnd contributors},
+  \emph{{PrimeNumberTheoremAnd}: Formalization of the {P}rime {N}umber
+  {T}heorem in {L}ean 4},
+  \url{https://github.com/AlexKontorovich/PrimeNumberTheoremAnd}, 2026, Commit
+  \texttt{471f10c8}, Apache-2.0 License.
+
+\bibitem{Kummer1852}
+Ernst~Eduard Kummer, \emph{{\"U}ber die {E}rg{\"a}nzungss{\"a}tze zu den
+  allgemeinen {R}eciprocit{\"a}tsgesetzen}, Journal f{\"u}r die reine und
+  angewandte Mathematik \textbf{44} (1852), 93--146.
+
+\bibitem{LaishramShorey2006}
+Shanta Laishram and T.~N. Shorey, \emph{The greatest prime divisor of a product
+  of terms in an arithmetic progression}, Indagationes Mathematicae \textbf{17}
+  (2006), no.~3, 425--436.
+
+\bibitem{Schlickewei1977}
+Hans~Peter Schlickewei, \emph{The $\mathfrak{p}$-adic
+  {T}hue--{S}iegel--{R}oth--{S}chmidt theorem}, Archiv der Mathematik
+  \textbf{29} (1977), no.~3, 267--270.
+
+\bibitem{Schmidt1972}
+Wolfgang~M. Schmidt, \emph{Norm form equations}, Annals of Mathematics
+  \textbf{96} (1972), no.~3, 526--551.
+
+\bibitem{Schur1929}
+Issai Schur, \emph{Einige {S}{\"a}tze {\"u}ber {P}rimzahlen mit {A}nwendungen
+  auf {I}rreduzibilit{\"a}tsfragen}, Sitzungsberichte der Preu{\ss}ischen
+  Akademie der Wissenschaften, Physikalisch-Mathematische Klasse (1929),
+  125--136.
+
+\bibitem{ShoreyTijdeman1990}
+T.~N. Shorey and R.~Tijdeman, \emph{On the greatest prime factor of an
+  arithmetical progression. {II}}, Acta Arithmetica \textbf{53} (1990), no.~5,
+  499--504.
+
+\bibitem{Sylvester1892}
+James~Joseph Sylvester, \emph{On arithmetical series}, Messenger of Mathematics
+  \textbf{21} (1892), 1--19, 87--120.
+
+\end{thebibliography}
+
+\end{document}

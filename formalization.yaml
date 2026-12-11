@@ -1,0 +1,293 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Sub-Power, Farey, Boundary, Linear-Ratio, and i = 3 Structural Regimes for Erdős Problem #699"
+  description: >-
+    A Lean 4 and Mathlib formalization of fifteen partial theorems and structural reductions toward
+    Erdős Problem #699 (Erdős and Szekeres 1978; Guy, Unsolved Problems in Number Theory, B31),
+    which asks whether for every 1 <= i < j <= n/2 there exists a prime p >= i dividing
+    gcd(choose(n, i), choose(n, j)). Using only standard Mathlib primitives (zero custom definitions
+    in Challenge.lean), this project proves:
+    (1) elementary and boundary closures: all 1 <= i <= 2, the large-n regime j^2 < n, the full
+    central boundary 2j <= n <= 2j + 1 for all 1 <= i < j, and the widened regime j <= 2i for
+    i >= 2^61;
+    (2) explicit near-central ((n - 2j + i)^36 < n - i + 1) and Farey-neighborhood
+    ((|m*n - k*j| + k*i)^(18*(k+1)) < n - i + 1) closures around every reduced rational m/k
+    (2 <= k, m < k, gcd(m, k) = 1, i >= 24);
+    (3) full sub-power closures: explicit j^(floor(log_2 i / 2)) <= n^(floor(log_2 i / 2) - 3)
+    for i >= 256, j^b <= n^(b-1) for all b >= 2 and i >= 2^(6b), and for every real eps > 0 an
+    explicit threshold I_0(eps) above which j <= n^(1 - eps) always satisfies Erdős #699;
+    (4) analytic prime-number-theorem regimes: for every c >= 1 an N_1(c) such that n <= c * i
+    satisfies Erdős #699 for all n >= N_1(c) (using the Weak Prime Number Theorem adapted from
+    AlexKontorovich/PrimeNumberTheoremAnd, Apache-2.0, commit 471f10c8), together with a
+    modular polylogarithmic-ratio bridge showing |psi(m) - m| <= C * m / (log m)^(B+2)
+    (classically proved via de la Vallée Poussin 1899) eventually implies
+    Erdős #699 for all i >= n / (log n)^B; and
+    (5) deep i = 3 structural eliminations: closing all 32 nmid n, all 3 nmid n with 128 nmid n
+    (v_2(n) in {5, 6}), and reducing any remaining 96 | n hypothetical counterexample to a strict
+    three-bucket odd factorization 2*x*y*z = n - 2 (x, y, z >= 5) satisfying an exact (A, B, C)
+    quadratic Diophantine identity.
+    This formalization does not resolve Erdős Problem #699 in full.
+  authors:
+    - "Edwin Jongsma"
+  license: "MIT"
+  responsible_maintainers:
+    - "Edwin Jongsma"
+
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11B65", "11A05", "11N05", "68V20"]
+
+sources:
+  - title: "Sub-Power, Farey, Boundary, Linear-Ratio, and i = 3 Structural Regimes for Erdős Problem #699"
+    authors:
+      - "Edwin Jongsma"
+    id: "https://github.com/dionyziuz/erdos699-palomar"
+    type: "original-proof"
+    relationship: "other"
+    note: >-
+      First-presented Lean 4 formalization and accompanying manuscript (paper/main.tex,
+      paper/main.pdf) by Edwin Jongsma establishing fifteen partial theorems toward Erdős Problem
+      #699. Relative to Erdős–Szekeres (1978), Ecklund–Eggleton–Erdős–Selfridge (1978), Guy (2004,
+      B31), and Bloom's Erdős Problems #699 entry (which records the j <= 3i/2 and n = 2j cases),
+      this package formally verifies the full sub-power regime j <= n^(1 - eps), the full
+      linear-ratio regime n <= c * i for arbitrary c >= 1, explicit Farey and near-central
+      neighborhoods, the extended boundary 2j <= n <= 2j + 1, j <= 2i (i >= 2^61), the
+      polylogarithmic PNT error bridge, and the i = 3 reduction to 128 | n (when 3 nmid n) or
+      strict 3-bucket 96 | n Diophantine triples. The Weak Prime Number Theorem helper
+      WienerPnt.eventually_psi_abs_sub_le (used solely by erdos699_linear_ratio_large_n) is adapted
+      with explicit attribution from AlexKontorovich/PrimeNumberTheoremAnd (commit 471f10c8,
+      Apache-2.0 License).
+  - title: "Some number theoretic problems on binomial coefficients"
+    authors:
+      - "Paul Erdős"
+      - "George Szekeres"
+    id: "Australian Mathematical Society Gazette 5 (1978), 97–99"
+    type: "paper"
+    relationship: "background"
+    note: "Original formulation of Erdős Problem #699."
+  - title: "On the prime factorization of binomial coefficients"
+    authors:
+      - "E. F. Ecklund, Jr."
+      - "R. B. Eggleton"
+      - "Paul Erdős"
+      - "J. L. Selfridge"
+    id: "https://doi.org/10.1017/S1446788700011770"
+    type: "paper"
+    relationship: "background"
+    note: "Classical lower bounds on the rough part of binomial coefficients."
+  - title: "A theorem of Sylvester and Schur"
+    authors:
+      - "Paul Erdős"
+    id: "https://doi.org/10.1112/jlms/s1-9.4.282"
+    type: "paper"
+    relationship: "background"
+    note: "Elementary proof of the Sylvester–Schur theorem."
+  - title: "On the product of the primes"
+    authors:
+      - "Denis Hanson"
+    id: "https://doi.org/10.4153/CMB-1972-007-7"
+    type: "paper"
+    relationship: "background"
+    note: "Proves P(n) <= 3^n; formalized in explicit rational form for the j <= 2i closure."
+  - title: "The difference between consecutive primes, II"
+    authors:
+      - "R. C. Baker"
+      - "G. Harman"
+      - "J. Pintz"
+    id: "https://doi.org/10.1112/plms/83.3.532"
+    type: "paper"
+    relationship: "background"
+    note: "Classical short-interval prime theorem ([x - x^{0.525}, x] contains a prime), which combined with Lemma 4.1 closes i >= n^{0.525} in classical mathematics."
+  - title: "Unsolved Problems in Number Theory (3rd ed.)"
+    authors:
+      - "Richard K. Guy"
+    id: "https://doi.org/10.1007/978-0-387-26677-0"
+    type: "book"
+    relationship: "background"
+    note: "Catalogs Erdős Problem #699 as Problem B31."
+  - title: "Erdős Problem #699"
+    contributors:
+      - name: "Thomas F. Bloom"
+        role: "problem-list maintainer"
+    id: "https://www.erdosproblems.com/699"
+    type: "web discussion"
+    relationship: "background"
+    note: "Catalog entry documenting Erdős Problem #699 and the j <= 3i/2 and n = 2j cases."
+
+related_formalizations:
+  - id: "https://github.com/AlexKontorovich/PrimeNumberTheoremAnd"
+    relationship: "adapts"
+    note: >-
+      The WienerPnt Weak Prime Number Theorem helper (WienerPnt.eventually_psi_abs_sub_le, used
+      solely by erdos699_linear_ratio_large_n) is adapted from AlexKontorovich/PrimeNumberTheoremAnd
+      at commit 471f10c8 (Apache-2.0 License). All 14 remaining theorems and the short-interval
+      linear-ratio bridge are self-contained original proofs.
+  - id: "https://github.com/dionyziuz/erdos243-palomar"
+    relationship: "independent"
+    note: "Author's companion Palomar Registry formalization on Erdős Problem #243."
+  - id: "https://github.com/dionyziuz/erdos263-palomar"
+    relationship: "independent"
+    note: "Author's companion Palomar Registry formalization on Erdős Problem #263."
+  - id: "https://github.com/dionyziuz/erdos291-palomar"
+    relationship: "independent"
+    note: "Author's companion Palomar Registry formalization on Erdős Problem #291."
+  - id: "https://github.com/dionyziuz/proof_harness"
+    relationship: "adapts"
+    note: >-
+      Author's human-in-the-loop Lean 4 proving-harness repository preserving the full 98-cycle
+      exploratory campaign archive (1,460+ verified declarations); this repository hosts the
+      minimal self-contained transitive closure and accompanying manuscript (paper/).
+
+status:
+  scope: >-
+    Partial results toward Erdős Problem #699; does NOT resolve the full conjecture. Bounded
+    small-i interior cases (specifically i = 3 with 128 | n and 3 nmid n, or 96 | n with strict
+    three-bucket splits 2*x*y*z = n - 2, as well as general bounded i >= 4 outside the sub-power,
+    Farey, and linear-ratio regimes) remain open. All 15 compared theorems in Challenge.lean are
+    proved in Solution.lean with zero sorry, zero admit, zero native_decide, zero warnings, and
+    only Lean's three standard axioms.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Quot.sound"
+    - "Classical.choice"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "large language models via human-in-the-loop Lean 4 proving harness"
+      framework: "proof_harness (https://github.com/dionyziuz/proof_harness)"
+      tool_setup: >-
+        Exploratory theorem discovery and Lean 4 proof synthesis carried out with the author's
+        human-in-the-loop Lean 4 proving harness against leanprover/lean4:v4.35.0-rc2 and Mathlib.
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "local workstation and API inference"
+      prompting_notes: >-
+        Multi-timescale human-guided theorem-proving loop with Python falsification gates,
+        end-of-tranche trajectory audits, lateral pivoting across rough/smooth, Farey, PNT, and
+        i = 3 Diophantine tracks, and minimal transitive-closure extraction.
+    - method: "manual"
+      models: []
+      framework: "n/a"
+      tool_setup: >-
+        Human problem selection, lateral-pivot steering, attribution of WeakPNT from
+        AlexKontorovich/PrimeNumberTheoremAnd (commit 471f10c8, Apache-2.0), independent audit of
+        every formal statement against classical mathematics, manuscript authoring, and standalone
+        Challenge/Solution packaging.
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "0"
+        hardware: "local workstation"
+      prompting_notes: "n/a"
+  spend_usd: "not tracked"
+  notes: >-
+    All formal proofs were machine-checked by the Lean 4 kernel (v4.35.0-rc2 / Mathlib,
+    zero errors and zero warnings under -DwarningAsError=true, standard axioms only).
+
+fidelity:
+  divergences: >-
+    Every theorem in Challenge.lean is stated directly in standard Mathlib primitives (Nat.choose,
+    Nat.gcd, Nat.Prime, Nat.log, ArithmeticFunction.vonMangoldt, Real.log) with zero custom
+    definitions. All hypotheses and conclusions match their classical mathematical formulations
+    directly.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Edwin Jongsma"
+  notes: >-
+    No independent human peer refereeing has occurred. Two internal review activities were carried
+    out prior to publication: (1) manual author audit by Edwin Jongsma of all fifteen Lean 4
+    declarations in Challenge.lean and Solution.lean for pure-Mathlib classical fidelity,
+    definitional type equality between Challenge and Solution, zero warnings under
+    -DwarningAsError=true on leanprover/lean4:v4.35.0-rc2, standard axioms only
+    ([propext, Classical.choice, Quot.sound]), and absence of forbidden tokens (sorry, admit,
+    native_decide, unsafe, implemented_by, extern, axiom); and (2) multi-round automated
+    LLM-assisted pre-submission auditing using the author's local science_checker workflow,
+    covering the accompanying LaTeX manuscript (paper/main.tex), its bibliographic metadata, and
+    its alignment with anc/Erdos699Core.lean.
+
+alignment:
+  namespace: "Erdos699"
+  statements:
+    - source: "Theorem 1.2(a) — Complete closure for 1 <= i <= 2"
+      lean: "Erdos699.erdos699_i_le_two"
+      module: "Challenge"
+      status: "proved"
+      note: "For all 1 <= i <= 2 and i < j < n, there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j))."
+    - source: "Theorem 1.2(b) — Global large-n closure j^2 < n"
+      lean: "Erdos699.erdos699_j_sq_lt_n"
+      module: "Challenge"
+      status: "proved"
+      note: "For all 1 <= i < j <= n/2 with j^2 < n (no threshold on i), there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j))."
+    - source: "Theorem 1.2(c) — Complete central boundary 2j <= n <= 2j + 1"
+      lean: "Erdos699.erdos699_boundary_complete"
+      module: "Challenge"
+      status: "proved"
+      note: "For all 1 <= i < j and both n = 2j and n = 2j + 1, there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j))."
+    - source: "Theorem 1.2(d) — Widened linear-band closure j <= 2i (i >= 2^61)"
+      lean: "Erdos699.erdos699_j_le_two_i"
+      module: "Challenge"
+      status: "proved"
+      note: "For all i >= 2^61 and i < j <= min(2i, n/2), there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j))."
+    - source: "Theorem 1.3(a) — Explicit near-central band closure"
+      lean: "Erdos699.erdos699_near_central_explicit"
+      module: "Challenge"
+      status: "proved"
+      note: "For all i >= 24, i < j, 2j + 2 <= n with (n - 2j + i)^36 < n - i + 1, there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j))."
+    - source: "Theorem 1.3(b) — Explicit Farey neighborhood closure around every reduced rational m/k"
+      lean: "Erdos699.erdos699_farey_explicit"
+      module: "Challenge"
+      status: "proved"
+      note: "For all i >= 24, i < j, 2j + 2 <= n, 2 <= k, m < k, gcd(m, k) = 1 with (|m*n - k*j| + k*i)^(18*(k+1)) < n - i + 1, there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j))."
+    - source: "Theorem 1.4(a) — Explicit logarithmic-exponent sub-power closure (i >= 256)"
+      lean: "Erdos699.erdos699_of_j_pow_half_log_le"
+      module: "Challenge"
+      status: "proved"
+      note: "For all i >= 256, i < j < n with j^(floor(log_2 i / 2)) <= n^(floor(log_2 i / 2) - 3), there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j))."
+    - source: "Theorem 1.4(b) — Uniform rational-exponent sub-power closure j^b <= n^(b-1)"
+      lean: "Erdos699.erdos699_of_j_pow_le_n_pow_pred"
+      module: "Challenge"
+      status: "proved"
+      note: "For every b >= 2 and every i >= 2^(6b), i < j < n with j^b <= n^(b-1), there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j))."
+    - source: "Theorem 1.4(c) — Real sub-power closure j <= n^(1 - eps) for every eps > 0"
+      lean: "Erdos699.erdos699_real_subpower"
+      module: "Challenge"
+      status: "proved"
+      note: "For every real eps > 0 there exists I_0 such that for all I_0 <= i < j < n with j <= n^(1 - eps), there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j))."
+    - source: "Theorem 1.5(a) — Linear-ratio interior closure n <= c * i via WeakPNT"
+      lean: "Erdos699.erdos699_linear_ratio_large_n"
+      module: "Challenge"
+      status: "proved"
+      note: "For every c >= 1 there exists N_1 such that for all n >= N_1 and 1 <= i < j <= n/2 with n <= c * i, there exists a prime q >= i dividing gcd(choose(n, i), choose(n, j)). Uses WeakPNT adapted from PrimeNumberTheoremAnd (Apache-2.0)."
+    - source: "Theorem 1.5(b) — Conditional polylogarithmic ratio bridge i >= n / (log n)^B"
+      lean: "Erdos699.erdos699_polylog_of_psi_err"
+      module: "Challenge"
+      status: "proved"
+      note: "If |psi(m) - m| <= C * m / (log m)^(B+2) eventually, then there exists N_1 such that for all n >= N_1, i < j <= n/2 with i >= n / (log n)^B, there exists a prime q >= i dividing gcd(choose(n, i), choose(n, j))."
+    - source: "Theorem 1.7(a) — i = 3 closure whenever 32 does not divide n"
+      lean: "Erdos699.erdos699_i3_not_dvd_32"
+      module: "Challenge"
+      status: "proved"
+      note: "For i = 3, j > 3, 2j + 2 <= n, if 32 does not divide n then there exists a prime p >= 3 dividing gcd(choose(n, 3), choose(n, j))."
+    - source: "Theorem 1.7(b) — i = 3 closure for v_2(n) = 5 and 3 nmid n"
+      lean: "Erdos699.erdos699_i3_v2_eq_5_not_three_dvd"
+      module: "Challenge"
+      status: "proved"
+      note: "For i = 3, j > 3, 2j + 2 <= n, if 32 | n, 64 nmid n, and 3 nmid n then there exists a prime p >= 3 dividing gcd(choose(n, 3), choose(n, j))."
+    - source: "Theorem 1.7(c) — i = 3 closure for v_2(n) = 6 and 3 nmid n"
+      lean: "Erdos699.erdos699_i3_v2_eq_6_not_three_dvd"
+      module: "Challenge"
+      status: "proved"
+      note: "For i = 3, j > 3, 2j + 2 <= n, if 64 | n, 128 nmid n, and 3 nmid n then there exists a prime p >= 3 dividing gcd(choose(n, 3), choose(n, j))."
+    - source: "Theorem 1.7(d) — i = 3 reduction on 96 | n to strict 3-bucket (A, B, C) Diophantine system"
+      lean: "Erdos699.erdos699_i3_ninety_six_dvd_strict_three_buckets"
+      module: "Challenge"
+      status: "proved"
+      note: "For i = 3, 32 | n, 3 | n, j > 3, 2j + 2 <= n, any hypothetical counterexample forces odd x, y, z >= 5 with 2*x*y*z = n - 2, x | j, y | j - 1, z | j - 2, and exact (A, B, C) quadratic Diophantine identity."
