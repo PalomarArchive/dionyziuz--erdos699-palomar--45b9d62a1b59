@@ -14,16 +14,17 @@ project:
     i >= 2^61;
     (2) explicit near-central ((n - 2j + i)^36 < n - i + 1) and Farey-neighborhood
     ((|m*n - k*j| + k*i)^(18*(k+1)) < n - i + 1) closures around every reduced rational m/k
-    (2 <= k, m < k, gcd(m, k) = 1, i >= 24);
+    (2 <= k, m < k, gcd(m, k) = 1, i >= 24, i < j, 2j + 2 <= n);
     (3) full sub-power closures: explicit j^(floor(log_2 i / 2)) <= n^(floor(log_2 i / 2) - 3)
-    for i >= 256, j^b <= n^(b-1) for all b >= 2 and i >= 2^(6b), and for every real eps > 0 an
-    explicit threshold I_0(eps) above which j <= n^(1 - eps) always satisfies Erdős #699;
-    (4) analytic prime-number-theorem regimes: for every c >= 1 an N_1(c) such that n <= c * i
+    for i >= 256, j^b <= n^(b-1) for all b >= 2 and i >= 2^(6b), and for every real eps > 0 a
+    threshold I_0(eps) above which j <= n^(1 - eps) always satisfies Erdős #699;
+    (4) analytic prime-number-theorem regimes (Lean 4 formalizations of regimes classically implied
+    by PNT / short-interval prime bounds): for every c >= 1 an N_1(c) such that n <= c * i
     satisfies Erdős #699 for all n >= N_1(c) (using the Weak Prime Number Theorem adapted from
     AlexKontorovich/PrimeNumberTheoremAnd, Apache-2.0, commit 471f10c8), together with a
-    modular polylogarithmic-ratio bridge showing |psi(m) - m| <= C * m / (log m)^(B+2)
-    (classically proved via de la Vallée Poussin 1899) eventually implies
-    Erdős #699 for all i >= n / (log n)^B; and
+    modular polylogarithmic-ratio bridge showing that if |psi(m) - m| <= C * m / (log m)^(B+2)
+    holds eventually (classically proved via de la Vallée Poussin 1899), then there exists N_1
+    such that all n >= N_1 with i < j <= n/2 and i >= n / (log n)^B satisfy Erdős #699; and
     (5) deep i = 3 structural eliminations: closing all 32 nmid n, all 3 nmid n with 128 nmid n
     (v_2(n) in {5, 6}), and reducing any remaining 96 | n hypothetical counterexample to a strict
     three-bucket odd factorization 2*x*y*z = n - 2 (x, y, z >= 5) satisfying an exact (A, B, C)
@@ -44,18 +45,21 @@ sources:
     authors:
       - "Edwin Jongsma"
     id: "https://github.com/dionyziuz/erdos699-palomar"
-    type: "original-proof"
-    relationship: "other"
+    type: "paper"
+    relationship: "formalizes"
     note: >-
-      First-presented Lean 4 formalization and accompanying manuscript (paper/main.tex,
-      paper/main.pdf) by Edwin Jongsma establishing fifteen partial theorems toward Erdős Problem
-      #699. Relative to Erdős–Szekeres (1978), Ecklund–Eggleton–Erdős–Selfridge (1978), Guy (2004,
-      B31), and Bloom's Erdős Problems #699 entry (which records the j <= 3i/2 and n = 2j cases),
-      this package formally verifies the full sub-power regime j <= n^(1 - eps), the full
-      linear-ratio regime n <= c * i for arbitrary c >= 1, explicit Farey and near-central
-      neighborhoods, the extended boundary 2j <= n <= 2j + 1, j <= 2i (i >= 2^61), the
-      polylogarithmic PNT error bridge, and the i = 3 reduction to 128 | n (when 3 nmid n) or
-      strict 3-bucket 96 | n Diophantine triples. The Weak Prime Number Theorem helper
+      Accompanying manuscript (paper/main.tex, paper/main.pdf) and Lean 4 formalization by
+      Edwin Jongsma establishing fifteen partial theorems toward Erdős Problem #699. Prior
+      or classically implied subcases include: 1 <= i <= 2 (folklore), j^2 < n (implied by
+      EEES 1978 + Lemma 2.1(a) and independently formalized in PALOMAR-2026-10-27-000020),
+      n = 2j and j <= 3i/2 (Price, recorded on Bloom's erdosproblems.com/699), and the
+      classically implied PNT short-interval regimes n <= c * i and i >= n / (log n)^B
+      (formalized here in Lean 4). To our knowledge, relative to EEES (1978), Bloom #699,
+      and PALOMAR-2026-10-27-000020, the new formalized extensions are the n = 2j + 1
+      boundary half, the widened band 3i/2 < j <= 2i (i >= 2^61), explicit near-central and
+      Farey neighborhoods, the full sub-power regime j <= n^(1 - eps), the modular
+      polylogarithmic psi-error bridge, and the i = 3 reductions to 128 | n (when 3 nmid n)
+      or strict 3-bucket 96 | n Diophantine triples. The Weak Prime Number Theorem helper
       WienerPnt.eventually_psi_abs_sub_le (used solely by erdos699_linear_ratio_large_n) is adapted
       with explicit attribution from AlexKontorovich/PrimeNumberTheoremAnd (commit 471f10c8,
       Apache-2.0 License).
@@ -75,8 +79,11 @@ sources:
       - "J. L. Selfridge"
     id: "https://doi.org/10.1017/S1446788700011770"
     type: "paper"
-    relationship: "background"
-    note: "Classical lower bounds on the rough part of binomial coefficients."
+    relationship: "independently-proves"
+    note: >-
+      Classical lower bounds on the rough part of binomial coefficients; checking its twelve
+      finite exceptions combined with Lemma 2.1(a) already implies the j^2 < n regime of
+      erdos699_j_sq_lt_n (Theorem 1.2(b)) without exception.
   - title: "A theorem of Sylvester and Schur"
     authors:
       - "Paul Erdős"
@@ -113,10 +120,25 @@ sources:
         role: "problem-list maintainer"
     id: "https://www.erdosproblems.com/699"
     type: "web discussion"
+    relationship: "independently-proves"
+    note: >-
+      Catalog entry documenting Erdős Problem #699 and recording Price's short proof
+      independently resolving the n = 2j half of erdos699_boundary_complete (Theorem 1.2(c))
+      and the j <= 3i/2 sub-band of erdos699_j_le_two_i (Theorem 1.2(d)).
+  - title: "Sur la fonction ζ(s) de Riemann et le nombre des nombres premiers inférieurs à une limite donnée"
+    authors:
+      - "Charles-Jean de la Vallée Poussin"
+    id: "Mémoires couronnés et autres mémoires publiés par l'Académie royale des sciences, des lettres et des beaux-arts de Belgique 59 (1899), 1–74"
+    type: "paper"
     relationship: "background"
-    note: "Catalog entry documenting Erdős Problem #699 and the j <= 3i/2 and n = 2j cases."
+    note: "Classical Prime Number Theorem error term establishing the hypothesis of erdos699_polylog_of_psi_err for all B >= 0."
 
 related_formalizations:
+  - id: "https://palomar-registry.org/entries/PALOMAR-2026-10-27-000020"
+    relationship: "independent"
+    note: >-
+      Prior independent Palomar Registry Lean 4 + Mathlib formalization resolving the
+      j^2 < n regime of Erdős Problem #699 (overlaps erdos699_j_sq_lt_n / Theorem 1.2(b)).
   - id: "https://github.com/AlexKontorovich/PrimeNumberTheoremAnd"
     relationship: "adapts"
     note: >-
@@ -136,9 +158,9 @@ related_formalizations:
   - id: "https://github.com/dionyziuz/proof_harness"
     relationship: "adapts"
     note: >-
-      Author's human-in-the-loop Lean 4 proving-harness repository preserving the full 98-cycle
-      exploratory campaign archive (1,460+ verified declarations); this repository hosts the
-      minimal self-contained transitive closure and accompanying manuscript (paper/).
+      Author's human-in-the-loop Lean 4 proving-harness repository preserving the exploratory
+      development archive; this repository hosts the self-contained formalization and accompanying
+      manuscript (paper/).
 
 status:
   scope: >-
@@ -220,22 +242,22 @@ alignment:
       lean: "Erdos699.erdos699_i_le_two"
       module: "Challenge"
       status: "proved"
-      note: "For all 1 <= i <= 2 and i < j < n, there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j))."
+      note: "For all 1 <= i <= 2 and i < j < n, there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j)). Elementary folklore closure."
     - source: "Theorem 1.2(b) — Global large-n closure j^2 < n"
       lean: "Erdos699.erdos699_j_sq_lt_n"
       module: "Challenge"
       status: "proved"
-      note: "For all 1 <= i < j <= n/2 with j^2 < n (no threshold on i), there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j))."
+      note: "For all 1 <= i < j <= n/2 with j^2 < n (no threshold on i), there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j)). Classically implied by EEES (1978) + Lemma 2.1(a) and independently formalized in PALOMAR-2026-10-27-000020."
     - source: "Theorem 1.2(c) — Complete central boundary 2j <= n <= 2j + 1"
       lean: "Erdos699.erdos699_boundary_complete"
       module: "Challenge"
       status: "proved"
-      note: "For all 1 <= i < j and both n = 2j and n = 2j + 1, there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j))."
+      note: "For all 1 <= i < j and both n = 2j and n = 2j + 1, there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j)). The n = 2j half was previously recorded by Price on Bloom #699; to our knowledge, the n = 2j + 1 half is new."
     - source: "Theorem 1.2(d) — Widened linear-band closure j <= 2i (i >= 2^61)"
       lean: "Erdos699.erdos699_j_le_two_i"
       module: "Challenge"
       status: "proved"
-      note: "For all i >= 2^61 and i < j <= min(2i, n/2), there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j))."
+      note: "For all i >= 2^61 and i < j <= min(2i, n/2), there exists a prime p >= i dividing gcd(choose(n, i), choose(n, j)). The sub-band j <= 3i/2 was previously recorded by Price on Bloom #699; to our knowledge, the extension 3i/2 < j <= 2i is new."
     - source: "Theorem 1.3(a) — Explicit near-central band closure"
       lean: "Erdos699.erdos699_near_central_explicit"
       module: "Challenge"
@@ -265,12 +287,12 @@ alignment:
       lean: "Erdos699.erdos699_linear_ratio_large_n"
       module: "Challenge"
       status: "proved"
-      note: "For every c >= 1 there exists N_1 such that for all n >= N_1 and 1 <= i < j <= n/2 with n <= c * i, there exists a prime q >= i dividing gcd(choose(n, i), choose(n, j)). Uses WeakPNT adapted from PrimeNumberTheoremAnd (Apache-2.0)."
+      note: "For every c >= 1 there exists N_1 such that for all n >= N_1 and 1 <= i < j <= n/2 with n <= c * i, there exists a prime q >= i dividing gcd(choose(n, i), choose(n, j)). Lean 4 formalization of a regime classically implied by PNT; uses WeakPNT adapted from PrimeNumberTheoremAnd (Apache-2.0)."
     - source: "Theorem 1.5(b) — Conditional polylogarithmic ratio bridge i >= n / (log n)^B"
       lean: "Erdos699.erdos699_polylog_of_psi_err"
       module: "Challenge"
       status: "proved"
-      note: "If |psi(m) - m| <= C * m / (log m)^(B+2) eventually, then there exists N_1 such that for all n >= N_1, i < j <= n/2 with i >= n / (log n)^B, there exists a prime q >= i dividing gcd(choose(n, i), choose(n, j))."
+      note: "If |psi(m) - m| <= C * m / (log m)^(B+2) eventually, then there exists N_1 such that for all n >= N_1, i < j <= n/2 with i >= n / (log n)^B, there exists a prime q >= i dividing gcd(choose(n, i), choose(n, j)). Lean 4 formalization of a regime classically implied by de la Vallée Poussin (1899)."
     - source: "Theorem 1.7(a) — i = 3 closure whenever 32 does not divide n"
       lean: "Erdos699.erdos699_i3_not_dvd_32"
       module: "Challenge"

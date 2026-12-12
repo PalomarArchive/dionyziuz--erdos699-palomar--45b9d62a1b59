@@ -22,6 +22,13 @@ all expressed directly in standard Mathlib primitives (`Nat.choose`, `Nat.gcd`, 
 5. Deep `i = 3` structural eliminations (`erdos699_i3_not_dvd_32`,
    `erdos699_i3_v2_eq_5_not_three_dvd`, `erdos699_i3_v2_eq_6_not_three_dvd`, and
    `erdos699_i3_ninety_six_dvd_strict_three_buckets`).
+
+Prior-work calibration: `erdos699_i_le_two` is folklore; `erdos699_j_sq_lt_n` is classically
+implied by EEES (1978) and independently formalized in `PALOMAR-2026-10-27-000020`; the `n = 2j`
+and `j ≤ 3i/2` subcases were previously recorded by Price on Bloom's `erdosproblems.com/699`; and
+the analytic PNT regimes are Lean 4 formalizations of classically implied short-interval regimes.
+To our knowledge, the remaining regimes (`n = 2j + 1`, `3i/2 < j ≤ 2i` for `i ≥ 2^61`, explicit
+near-central/Farey neighborhoods, `j ≤ n^(1 - ε)`, and the `i = 3` reductions) are new.
 -/
 
 namespace Erdos699
