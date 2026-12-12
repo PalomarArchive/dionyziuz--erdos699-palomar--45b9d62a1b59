@@ -31,8 +31,11 @@ Prior-work calibration: `erdos699_i_le_two` is folklore; `erdos699_j_sq_lt_n` is
 implied by EEES (1978) and independently formalized in `PALOMAR-2026-10-27-000020`; the `n = 2j`
 and `j ≤ 3i/2` subcases were previously recorded by Price on Bloom's `erdosproblems.com/699`; and
 the analytic PNT regimes are Lean 4 formalizations of classically implied short-interval regimes.
-To our knowledge, the remaining regimes (`n = 2j + 1`, `3i/2 < j ≤ 2i` for `i ≥ 2^61`, explicit
-near-central/Farey neighborhoods, `j ≤ n^(1 - ε)`, and the `i = 3` reductions) are new.
+Relative to EEES (1978), Bloom's `erdosproblems.com/699` (including Price's `n = 2j` and
+`j ≤ 3i/2` subcases), and `PALOMAR-2026-10-27-000020`, the remaining formalized regimes
+(`n = 2j + 1`, `3i/2 < j ≤ 2i` for `i ≥ 2^61`, explicit near-central/Farey neighborhoods for
+reduced centers `m/k ∈ (0, 1/2]`, `j ≤ n^(1 - ε)`, and the `i = 3` reductions) extend those
+specific references; priority across the wider literature is unknown.
 -/
 
 namespace Erdos699
