@@ -1,6 +1,6 @@
 name = "erdos699_palomar"
 version = "0.1.0"
-defaultTargets = ["Challenge", "Solution"]
+defaultTargets = ["Challenge", "WienerPnt", "Solution"]
 
 [[require]]
 name = "mathlib"
@@ -10,6 +10,10 @@ rev = "v4.35.0-rc2"
 [[lean_lib]]
 name = "Challenge"
 roots = ["Challenge"]
+
+[[lean_lib]]
+name = "WienerPnt"
+roots = ["WienerPnt"]
 
 [[lean_lib]]
 name = "Solution"

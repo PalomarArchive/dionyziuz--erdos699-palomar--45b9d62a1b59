@@ -39,11 +39,12 @@ All 15 public declarations in `namespace Erdos699` use **only standard Mathlib p
 
 ## Repository Layout
 
-- `Challenge.lean` — Pure-Mathlib theorem statements (zero custom definitions)
-- `Solution.lean` — Self-contained formalization (`-DwarningAsError=true`, `0 sorry`)
+- `Challenge.lean` — Pure-Mathlib theorem statements (zero custom definitions, Lean 4 `module`)
+- `WienerPnt.lean` — Weak Prime Number Theorem helper adapted from `PrimeNumberTheoremAnd` (Apache-2.0, Lean 4 `module`, 2,804 lines)
+- `Solution.lean` — Self-contained `Erdos699` formalization importing `WienerPnt` (`-DwarningAsError=true`, `0 sorry`, Lean 4 `module`, 9,159 lines)
 - `comparator.json` — Palomar comparator configuration (`15` theorems, `0` definitions)
 - `formalization.yaml` — Palomar Registry v0.4 metadata
-- `paper/` — Complete `amsart` manuscript (`main.tex`, `references.bib`, `main.bbl`, `main.pdf`, `anc/Erdos699Core.lean`, `erdos699_arxiv.tar.gz`)
+- `paper/` — Complete `amsart` manuscript (`main.tex`, `references.bib`, `main.bbl`, `main.pdf`, `anc/WienerPnt.lean`, `anc/Erdos699Core.lean`, `erdos699_arxiv.tar.gz`)
 
 ## License
 
